@@ -24,6 +24,7 @@ import Dashboard from '@/pages/staff/Dashboard'
 import { Checklists } from '@/pages/staff/Checklists'
 import { Directory } from '@/pages/staff/Directory'
 import { EnquiryList } from '@/pages/staff/Enquiries'
+import { EventsPage } from '@/pages/staff/Events'
 import { ReviewQueue } from '@/pages/staff/Documents'
 import Messages from '@/pages/staff/Messages'
 import Team from '@/pages/staff/Team'
@@ -84,6 +85,7 @@ export const router = createBrowserRouter([
               { path: 'directory', element: <Directory /> },
               { path: 'documents', element: <ReviewQueue /> },
               { path: 'enquiries', element: <EnquiryList /> },
+              { path: 'events', element: <EventsPage /> },
             ],
           },
           {

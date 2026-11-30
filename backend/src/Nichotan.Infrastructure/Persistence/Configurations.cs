@@ -10,6 +10,7 @@ using Nichotan.Domain.Audit;
 using Nichotan.Domain.Candidates;
 using Nichotan.Domain.Documents;
 using Nichotan.Domain.Enquiries;
+using Nichotan.Domain.Events;
 using Nichotan.Domain.Identity;
 using Nichotan.Infrastructure.Identity;
 
@@ -303,6 +304,25 @@ public class EnquiryConfiguration : IEntityTypeConfiguration<Enquiry>
         b.Property(e => e.HandledByEmail).HasMaxLength(256);
         b.Property(e => e.FirstViewedByEmail).HasMaxLength(256);
         b.HasIndex(e => new { e.Status, e.CreatedAtUtc });
+    }
+}
+
+public class PublicEventConfiguration : IEntityTypeConfiguration<PublicEvent>
+{
+    public void Configure(EntityTypeBuilder<PublicEvent> b)
+    {
+        b.ToTable("PublicEvents");
+        b.HasKey(e => e.Id);
+        b.Property(e => e.Title).HasMaxLength(150).IsRequired();
+        b.Property(e => e.Summary).HasMaxLength(300);
+        b.Property(e => e.Description).HasMaxLength(4000);
+        b.Property(e => e.Venue).HasMaxLength(200).IsRequired();
+        b.Property(e => e.Location).HasMaxLength(150);
+        b.Property(e => e.RegistrationUrl).HasMaxLength(500);
+        b.Property(e => e.PosterKey).HasMaxLength(300);
+        b.Property(e => e.PosterContentType).HasMaxLength(50);
+        b.Property(e => e.UpdatedByEmail).HasMaxLength(256);
+        b.HasIndex(e => new { e.IsPublished, e.Date });
     }
 }
 

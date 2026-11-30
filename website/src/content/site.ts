@@ -16,6 +16,9 @@ export const site = {
   // Where the contact form posts its message: the Nicho Tan app's public website-message endpoint (see README).
   // Set NEXT_PUBLIC_ENQUIRY_URL at build time to point somewhere else, e.g. a local API.
   enquiryEndpoint: process.env.NEXT_PUBLIC_ENQUIRY_URL ?? "https://app.nichotan.com/api/enquiries/website",
+  // Events are managed in the Nicho Tan app and read from its public API when a visitor opens the page, so a change shows up without a new build.
+  // Set NEXT_PUBLIC_API_URL at build time to read them from somewhere else, e.g. a local API.
+  apiBase: process.env.NEXT_PUBLIC_API_URL ?? "https://app.nichotan.com",
   facebook: "https://www.facebook.com/profile.php?id=100067150133856",
   instagram: "https://www.instagram.com/nichotanconsulting/",
   linkedin: "https://www.linkedin.com/company/nichotan-consulting",

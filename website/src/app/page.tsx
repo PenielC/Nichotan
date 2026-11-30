@@ -3,6 +3,7 @@ import Link from "next/link";
 import HeroSlider from "@/components/HeroSlider";
 import IntroVideo from "@/components/IntroVideo";
 import Certificates from "@/components/Certificates";
+import { UpcomingEvents } from "@/components/Events";
 import PartnerShowcase from "@/components/PartnerShowcase";
 import Section, { Heading } from "@/components/Section";
 import ServiceCards from "@/components/ServiceCards";
@@ -83,6 +84,9 @@ export default function Home() {
           </Link>
         </div>
       </Section>
+
+      {/* Appears only while the Nicho Tan app has a published, upcoming event. */}
+      <UpcomingEvents />
 
       <section className="bg-surface py-14 md:py-20">
         <div className="mx-auto max-w-6xl px-4">

@@ -160,6 +160,10 @@ Run the API with the environment variables in `.env.example`; run the web image 
 
 The marketing website (www.nichotan.com, built from `website/`) sends its "Send a Message" form to `https://app.nichotan.com/api/enquiries/website`, so the API has to allow calls from the website's address. The Bicep parameter `websiteOrigins` (default `https://www.nichotan.com` and `https://nichotan.com`) adds them to `Cors__AllowedOrigins`. Change it if the website is served from another address, then redeploy. The same `Enquiries:NotifyEmail` setting decides who is emailed about new messages.
 
+### Events on the website
+
+The website's "Upcoming events" band and Events page read `GET https://app.nichotan.com/api/events` from the browser, so the API has to allow the website's address (the same `websiteOrigins` setting as the contact form). The events feature adds one table (`PublicEvents`) in a purely additive migration, and posters are kept in the same object storage as documents under `events/`. Deploy the API first; until then the website simply shows no events.
+
 ## The public website (www.nichotan.com)
 
 The marketing website in `website/` is deployed **separately** from the app, on Azure Static Web Apps (free plan), by its own pipeline, `.github/workflows/website.yml`.

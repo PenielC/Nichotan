@@ -14,6 +14,7 @@ using Nichotan.Domain.Candidates;
 using Nichotan.Domain.Common;
 using Nichotan.Domain.Documents;
 using Nichotan.Domain.Enquiries;
+using Nichotan.Domain.Events;
 using Nichotan.Domain.Identity;
 using Nichotan.Infrastructure.Identity;
 
@@ -34,6 +35,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IClock clock)
     public DbSet<AdmissionOffer> AdmissionOffers => Set<AdmissionOffer>();
     public DbSet<AdmissionAcceptance> AdmissionAcceptances => Set<AdmissionAcceptance>();
     public DbSet<Enquiry> Enquiries => Set<Enquiry>();
+    public DbSet<PublicEvent> PublicEvents => Set<PublicEvent>();
     public DbSet<SchoolSuggestion> SchoolSuggestions => Set<SchoolSuggestion>();
     public DbSet<Institution> Institutions => Set<Institution>();
     public DbSet<Programme> Programmes => Set<Programme>();
