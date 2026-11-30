@@ -66,10 +66,18 @@ export function PartnerMarquee() {
   );
 }
 
-export default function PartnerLogos() {
+/** The logo grid. Pass `only` (partner names, in the order wanted) to show just those institutions, e.g. the ones attending a fair. */
+export default function PartnerLogos({ only }: { only?: string[] } = {}) {
+  const list = only
+    ? only.map((n) => {
+        const p = partners.find((x) => x.name === n);
+        if (!p) throw new Error(`Unknown partner: ${n}`);
+        return p;
+      })
+    : partners;
   return (
-    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-      {partners.map((p) => (
+    <ul className={`grid grid-cols-2 gap-4 sm:grid-cols-3 ${only ? "md:grid-cols-5" : "md:grid-cols-4 lg:grid-cols-6"}`}>
+      {list.map((p) => (
         <li key={p.name} className={`flex h-32 items-center justify-center rounded-lg border border-line p-4 ${p.dark ? "bg-ink" : "bg-surface"}`}>
           {p.file ? (
             <Image src={`/images/partners/${p.file}.${p.ext ?? "webp"}`} alt={p.name} width={p.w} height={p.h} loading="lazy" className="h-full w-full object-contain" />

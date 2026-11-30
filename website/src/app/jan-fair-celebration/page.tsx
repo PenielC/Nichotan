@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import LeadConnectorForm from "@/components/LeadConnectorForm";
+import PartnerLogos from "@/components/PartnerLogos";
 import Section, { Heading } from "@/components/Section";
 
 // Everything that changes from one fair to the next lives here.
@@ -9,7 +10,7 @@ const fair = {
   dateLong: "Thursday 14 January 2027",
   dateShort: "14 January 2027",
   time: "9:30 AM to 4:00 PM",
-  venue: "Celebration Church International",
+  venue: "Celebration Centre",
   address: "162 Swan Drive, Borrowdale Road, Harare",
   formId: "fvy2qMfaXRIEjfskx8Ds",
   formName: "Celebration Fair Registration",
@@ -37,6 +38,20 @@ const highlights = [
   { title: "Meet the institutions", text: "Speak to representatives from colleges and universities and ask them anything, face to face." },
   { title: "Professional career guidance", text: "Get honest advice on courses, careers and the pathway that fits your goals." },
   { title: "Canada and Germany", text: "Explore exciting study opportunities in two of the world's most popular study destinations." },
+];
+
+// Names must match the partner list in components/PartnerLogos.tsx.
+const institutions = [
+  "Trent University",
+  "University of Manitoba",
+  "Thompson Rivers University",
+  "Kwantlen Polytechnic University",
+  "Simon Fraser University",
+  "Ontario Tech University",
+  "University of Windsor",
+  "University of Europe – Germany",
+  "Saskatchewan Polytechnic",
+  "Columbia College",
 ];
 
 const photos = [
@@ -110,6 +125,11 @@ export default function Fair() {
       </Section>
 
       <Section tone="wash">
+        <Heading center>Institutions you can meet</Heading>
+        <PartnerLogos only={institutions} />
+      </Section>
+
+      <Section>
         <div className="grid items-center gap-10 md:grid-cols-2">
           <div>
             <Heading>Come prepared</Heading>
