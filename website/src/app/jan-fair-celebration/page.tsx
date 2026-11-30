@@ -127,6 +127,12 @@ export default function Fair() {
       <Section tone="wash">
         <Heading center>Institutions you can meet</Heading>
         <PartnerLogos only={institutions} />
+        <p className="mt-8 text-center">
+          <span className="inline-flex items-center gap-3 rounded-full bg-forest px-7 py-3 text-lg font-bold text-on-forest shadow-lg">
+            <span aria-hidden className="text-2xl leading-none">+</span>
+            and many more institutions
+          </span>
+        </p>
       </Section>
 
       <Section>
