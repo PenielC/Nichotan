@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { BarChart3, Building2, CalendarDays, ClipboardList, FileText, FolderCheck, ListChecks, MessageCircleQuestion, GraduationCap, LayoutDashboard, LogOut, Mail, Menu, ScrollText, ShieldCheck, Stamp, UserCog, Users, type LucideIcon } from 'lucide-react'
+import { BarChart3, Building2, CalendarDays, ClipboardList, FileText, FolderCheck, ListChecks, MessageCircleQuestion, GraduationCap, LayoutDashboard, ListTodo, LogOut, Mail, Menu, ScrollText, ShieldCheck, Stamp, UserCog, Users, type LucideIcon } from 'lucide-react'
 import { Crest, Wordmark } from '@/components/brand'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
@@ -24,6 +24,7 @@ const nav: NavItem[] = [
   { to: '/staff/candidates', label: 'Candidates', icon: Users, roles: caseWorkerRoles },
   { to: '/staff/enquiries', label: 'Enquiries', icon: MessageCircleQuestion, roles: caseWorkerRoles },
   { to: '/staff/events', label: 'Events', icon: CalendarDays, roles: caseWorkerRoles },
+  { to: '/staff/tracker', label: 'Tracker', icon: ListTodo, roles: caseWorkerRoles },
   { to: '/staff/applications', label: 'Application forms', icon: FileText, roles: caseWorkerRoles },
   { to: '/staff/admissions', label: 'Admissions', icon: GraduationCap, roles: caseWorkerRoles },
   { to: '/staff/visa', label: 'Visa cases', icon: Stamp, roles: caseWorkerRoles },

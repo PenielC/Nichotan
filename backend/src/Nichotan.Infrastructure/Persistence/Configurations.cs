@@ -11,6 +11,7 @@ using Nichotan.Domain.Candidates;
 using Nichotan.Domain.Documents;
 using Nichotan.Domain.Enquiries;
 using Nichotan.Domain.Events;
+using Nichotan.Domain.Tracker;
 using Nichotan.Domain.Identity;
 using Nichotan.Infrastructure.Identity;
 
@@ -323,6 +324,22 @@ public class PublicEventConfiguration : IEntityTypeConfiguration<PublicEvent>
         b.Property(e => e.PosterContentType).HasMaxLength(50);
         b.Property(e => e.UpdatedByEmail).HasMaxLength(256);
         b.HasIndex(e => new { e.IsPublished, e.Date });
+    }
+}
+
+public class TrackerEntryConfiguration : IEntityTypeConfiguration<TrackerEntry>
+{
+    public void Configure(EntityTypeBuilder<TrackerEntry> b)
+    {
+        b.ToTable("TrackerEntries");
+        b.HasKey(e => e.Id);
+        b.Property(e => e.Kind).HasConversion<string>().HasMaxLength(20);
+        b.Property(e => e.Status).HasMaxLength(100).IsRequired();
+        b.Property(e => e.FullName).HasMaxLength(200).IsRequired();
+        b.Property(e => e.PhoneNumber).HasMaxLength(40);
+        b.Property(e => e.CreatedByEmail).HasMaxLength(256);
+        b.Property(e => e.UpdatedByEmail).HasMaxLength(256);
+        b.HasIndex(e => new { e.Kind, e.CreatedAtUtc });
     }
 }
 

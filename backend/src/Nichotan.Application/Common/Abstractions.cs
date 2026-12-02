@@ -11,6 +11,7 @@ using Nichotan.Domain.Candidates;
 using Nichotan.Domain.Documents;
 using Nichotan.Domain.Enquiries;
 using Nichotan.Domain.Events;
+using Nichotan.Domain.Tracker;
 using Nichotan.Domain.Identity;
 
 namespace Nichotan.Application.Common;
@@ -31,6 +32,7 @@ public interface IAppDbContext
     DbSet<AdmissionAcceptance> AdmissionAcceptances { get; }
     DbSet<Enquiry> Enquiries { get; }
     DbSet<PublicEvent> PublicEvents { get; }
+    DbSet<TrackerEntry> TrackerEntries { get; }
     DbSet<SchoolSuggestion> SchoolSuggestions { get; }
     DbSet<Institution> Institutions { get; }
     DbSet<Programme> Programmes { get; }
