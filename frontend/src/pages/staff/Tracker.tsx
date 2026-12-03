@@ -1,16 +1,18 @@
-import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Field, FormError } from '@/components/form'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ApiError, del, get, post, put } from '@/lib/api'
+import { ApiError, del, get, post, put, query, type Paged } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { formatSubmitted, statusSuggestions, type TrackerEntry, type TrackerKind } from '@/lib/tracker'
 
@@ -21,15 +23,42 @@ const kinds: { value: TrackerKind; label: string; noun: string }[] = [
   { value: 'Admission', label: 'Admission applications', noun: 'admission application' },
 ]
 
+const pageSize = 25
+
 const statusInputClass = 'h-9 w-full min-w-44 rounded-lg border border-input bg-card px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60'
 
 export function TrackerPage() {
-  const [kind, setKind] = useState<TrackerKind>('Visa')
+  // The tab, search and page live in the address, so a refresh or a shared link keeps them.
+  const [params, setParams] = useSearchParams()
+  const kind: TrackerKind = params.get('kind') === 'Admission' ? 'Admission' : 'Visa'
+  const search = params.get('search') ?? ''
+  const page = Math.max(1, Number(params.get('page')) || 1)
+  const [text, setText] = useState(search)
+  const go = (next: { kind?: TrackerKind; search?: string; page?: number }) => {
+    const k = next.kind ?? kind
+    const s = next.search ?? search
+    const p = next.page ?? 1
+    setParams({ ...(k === 'Admission' ? { kind: k } : {}), ...(s ? { search: s } : {}), ...(p > 1 ? { page: String(p) } : {}) }, { replace: true })
+  }
+
+  // Search as people type, after a short pause.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (text.trim() !== search) go({ search: text.trim() })
+    }, 300)
+    return () => clearTimeout(timer)
+  })
+
   const [editing, setEditing] = useState<TrackerEntry | 'new' | null>(null)
   const [deleting, setDeleting] = useState<TrackerEntry | null>(null)
   const queryClient = useQueryClient()
   const current = kinds.find((k) => k.value === kind)!
-  const list = useQuery({ queryKey: ['tracker', kind], queryFn: () => get<TrackerEntry[]>(`/api/tracker?kind=${kind}`) })
+  const list = useQuery({
+    queryKey: ['tracker', kind, search, page, pageSize],
+    queryFn: () => get<Paged<TrackerEntry>>(`/api/tracker${query({ kind, search, page, pageSize })}`),
+    placeholderData: keepPreviousData,
+  })
+  const pages = list.data ? Math.max(1, Math.ceil(list.data.total / pageSize)) : 1
 
   const changeStatus = useMutation({
     mutationFn: (v: { entry: TrackerEntry; status: string }) =>
@@ -52,23 +81,38 @@ export function TrackerPage() {
           </Button>
         }
       />
-      <Tabs value={kind} onValueChange={(v) => setKind(v as TrackerKind)}>
-        <TabsList>
-          {kinds.map((k) => (
-            <TabsTrigger key={k.value} value={k.value}>
-              {k.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          value={kind}
+          onValueChange={(v) => {
+            setText('')
+            go({ kind: v as TrackerKind, search: '' })
+          }}
+        >
+          <TabsList>
+            {kinds.map((k) => (
+              <TabsTrigger key={k.value} value={k.value}>
+                {k.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        <label className="relative w-full sm:w-80">
+          <span className="sr-only">Search {current.noun}s</span>
+          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search by name, phone or status" className="h-10 bg-card pl-9" maxLength={100} />
+        </label>
+      </div>
 
       {list.isError ? (
         <FormError message="We couldn’t load the tracker. Please refresh the page." />
       ) : !list.data ? (
         <Skeleton className="h-48" />
-      ) : list.data.length === 0 ? (
+      ) : list.data.items.length === 0 ? (
         <Card>
-          <CardContent className="py-12 text-center text-sm text-muted-foreground">No {current.noun}s yet. Add one with “Add {current.noun}”.</CardContent>
+          <CardContent className="py-12 text-center text-sm text-muted-foreground">
+            {search ? `No ${current.noun}s match “${search}”.` : `No ${current.noun}s yet. Add one with “Add ${current.noun}”.`}
+          </CardContent>
         </Card>
       ) : (
         <Card>
@@ -87,13 +131,13 @@ export function TrackerPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {list.data.map((entry) => (
+                {list.data.items.map((entry) => (
                   <TableRow key={entry.id}>
                     <TableCell className="font-medium text-ink">{entry.fullName}</TableCell>
                     <TableCell className="text-sm">{entry.phoneNumber ?? '—'}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{formatSubmitted(entry.dateSubmitted)}</TableCell>
                     <TableCell>
-                      <StatusInput entry={entry} saving={changeStatus.isPending && changeStatus.variables?.entry.id === entry.id} onSave={(status) => changeStatus.mutate({ entry, status })} />
+                      <StatusInput key={entry.status} entry={entry} saving={changeStatus.isPending && changeStatus.variables?.entry.id === entry.id} onSave={(status) => changeStatus.mutate({ entry, status })} />
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {entry.updatedAtUtc ? formatDateTime(entry.updatedAtUtc) : '—'}
@@ -115,6 +159,25 @@ export function TrackerPage() {
             </Table>
           </CardContent>
         </Card>
+      )}
+
+      {list.data && list.data.total > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+          <span>
+            {list.data.total > pageSize ? `Page ${page} of ${pages} · ` : ''}
+            {list.data.total} {list.data.total === 1 ? current.noun : `${current.noun}s`}
+          </span>
+          {list.data.total > pageSize && (
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => go({ page: page - 1 })}>
+                <ChevronLeft /> Previous
+              </Button>
+              <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => go({ page: page + 1 })}>
+                Next <ChevronRight />
+              </Button>
+            </div>
+          )}
+        </div>
       )}
 
       {(['Visa', 'Admission'] as TrackerKind[]).map((k) => (

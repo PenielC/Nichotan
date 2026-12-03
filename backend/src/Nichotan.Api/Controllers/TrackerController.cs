@@ -2,6 +2,7 @@ using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nichotan.Api.Security;
+using Nichotan.Application.Candidates;
 using Nichotan.Application.Tracker;
 using Nichotan.Domain.Tracker;
 
@@ -16,8 +17,8 @@ public record SaveTrackerEntryRequest(TrackerKind Kind, string FullName, string?
 public class TrackerController(ISender sender) : ControllerBase
 {
     [HttpGet]
-    public async Task<IReadOnlyList<TrackerEntryResult>> List([FromQuery] TrackerKind kind, CancellationToken cancellationToken) =>
-        await sender.Send(new ListTrackerEntriesQuery(kind), cancellationToken);
+    public async Task<PagedResult<TrackerEntryResult>> List([FromQuery] TrackerKind kind, [FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 25, CancellationToken cancellationToken = default) =>
+        await sender.Send(new ListTrackerEntriesQuery(kind, search, page, pageSize), cancellationToken);
 
     [HttpPost]
     public async Task<TrackerEntryResult> Create(SaveTrackerEntryRequest r, CancellationToken cancellationToken) =>

@@ -10,7 +10,12 @@ public class TrackerTests(ApiFactory api)
 {
     private static string Name() => $"Tracker Person {Guid.NewGuid():N}"[..30];
 
-    private static async Task<JsonElement> ListAsync(HttpClient client, string kind) => await (await client.GetAsync($"/api/tracker?kind={kind}")).Read<JsonElement>();
+    // A search by the name keeps each check to the rows the test made, whatever else is in the shared database.
+    private static async Task<JsonElement> ListAsync(HttpClient client, string kind, string? search = null, int page = 1, int pageSize = 100) =>
+        (await (await client.GetAsync($"/api/tracker?kind={kind}&page={page}&pageSize={pageSize}&search={Uri.EscapeDataString(search ?? "")}")).Read<JsonElement>()).GetProperty("items");
+
+    private static async Task<JsonElement> PageAsync(HttpClient client, string kind, string search, int page, int pageSize) =>
+        await (await client.GetAsync($"/api/tracker?kind={kind}&page={page}&pageSize={pageSize}&search={Uri.EscapeDataString(search)}")).Read<JsonElement>();
 
     private static bool Has(JsonElement list, string name, string status) =>
         list.EnumerateArray().Any(e => e.GetProperty("fullName").GetString() == name && e.GetProperty("status").GetString() == status);
@@ -26,12 +31,10 @@ public class TrackerTests(ApiFactory api)
         (await counsellor.PostAsJsonAsync("/api/tracker", new { kind = "Visa", fullName = visaName, status = "InProgress" })).StatusCode.Should().Be(HttpStatusCode.OK);
         (await counsellor.PostAsJsonAsync("/api/tracker", new { kind = "Admission", fullName = admissionName, status = "Submitted" })).StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var visas = await ListAsync(admin, "Visa");
-        var admissions = await ListAsync(admin, "Admission");
-        Has(visas, visaName, "InProgress").Should().BeTrue();
-        Has(visas, admissionName, "Submitted").Should().BeFalse();
-        Has(admissions, admissionName, "Submitted").Should().BeTrue();
-        Has(admissions, visaName, "InProgress").Should().BeFalse();
+        Has(await ListAsync(admin, "Visa", visaName), visaName, "InProgress").Should().BeTrue();
+        Has(await ListAsync(admin, "Visa", admissionName), admissionName, "Submitted").Should().BeFalse();
+        Has(await ListAsync(admin, "Admission", admissionName), admissionName, "Submitted").Should().BeTrue();
+        Has(await ListAsync(admin, "Admission", visaName), visaName, "InProgress").Should().BeFalse();
     }
 
     [Fact]
@@ -43,7 +46,7 @@ public class TrackerTests(ApiFactory api)
         var id = created.GetProperty("id").GetGuid();
         created.GetProperty("phoneNumber").GetString().Should().Be("+263 77 123 4567");
         created.GetProperty("dateSubmitted").GetString().Should().Be("2026-11-20");
-        Has(await ListAsync(admin, "Visa"), name, "Waiting for the embassy to call").Should().BeTrue();
+        Has(await ListAsync(admin, "Visa", name), name, "Waiting for the embassy to call").Should().BeTrue();
 
         var changed = await (await admin.PutAsJsonAsync($"/api/tracker/{id}", new { kind = "Visa", fullName = name, phoneNumber = (string?)null, dateSubmitted = (string?)null, status = "Visa granted" })).Read<JsonElement>();
         changed.GetProperty("status").GetString().Should().Be("Visa granted");
@@ -57,7 +60,37 @@ public class TrackerTests(ApiFactory api)
         var admin = await Flows.AdminAsync(api);
         var name = Name();
         (await admin.PostAsJsonAsync("/api/tracker", new { kind = "Admission", fullName = name, status = "Offer granted" })).StatusCode.Should().Be(HttpStatusCode.OK);
-        Has(await ListAsync(admin, "Admission"), name, "Offer granted").Should().BeTrue();
+        Has(await ListAsync(admin, "Admission", name), name, "Offer granted").Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task The_list_can_be_searched_by_name_phone_or_status_and_comes_back_in_pages()
+    {
+        var admin = await Flows.AdminAsync(api);
+        var tag = Guid.NewGuid().ToString("N")[..10];
+        var phone = "07" + Random.Shared.Next(10000000, 99999999);
+        for (var i = 1; i <= 5; i++)
+        {
+            (await admin.PostAsJsonAsync("/api/tracker", new { kind = "Admission", fullName = $"Pager {tag} {i}", status = "In progress" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+        (await admin.PostAsJsonAsync("/api/tracker", new { kind = "Admission", fullName = $"Caller {tag}", phoneNumber = $"{phone[..4]} {phone[4..]}", status = $"Awaiting {tag} reference" })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var first = await PageAsync(admin, "Admission", $"pager {tag.ToUpperInvariant()}", 1, 2);
+        first.GetProperty("total").GetInt32().Should().Be(5, "the search ignores case");
+        first.GetProperty("items").GetArrayLength().Should().Be(2);
+        var third = await PageAsync(admin, "Admission", $"Pager {tag}", 3, 2);
+        third.GetProperty("items").GetArrayLength().Should().Be(1);
+        var seen = new List<string>();
+        for (var page = 1; page <= 3; page++)
+        {
+            seen.AddRange((await PageAsync(admin, "Admission", $"Pager {tag}", page, 2)).GetProperty("items").EnumerateArray().Select(e => e.GetProperty("fullName").GetString()!));
+        }
+        seen.Should().OnlyHaveUniqueItems().And.HaveCount(5);
+        seen[0].Should().Be($"Pager {tag} 5", "the newest comes first");
+
+        (await PageAsync(admin, "Admission", phone, 1, 25)).GetProperty("total").GetInt32().Should().Be(1, "a phone number matches with or without its spaces");
+        (await PageAsync(admin, "Admission", $"awaiting {tag}", 1, 25)).GetProperty("total").GetInt32().Should().Be(1, "the status is searched too");
+        (await PageAsync(admin, "Visa", $"Pager {tag}", 1, 25)).GetProperty("total").GetInt32().Should().Be(0, "each tab searches only its own kind");
     }
 
     [Fact]
@@ -84,7 +117,7 @@ public class TrackerTests(ApiFactory api)
 
         (await admin.DeleteAsync($"/api/tracker/{id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        Has(await ListAsync(admin, "Admission"), name, "InProgress").Should().BeFalse();
+        Has(await ListAsync(admin, "Admission", name), name, "InProgress").Should().BeFalse();
         (await admin.DeleteAsync($"/api/tracker/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 

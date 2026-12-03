@@ -7,3 +7,35 @@
 
   [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5175[22m/[39m
 [2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+[2m9:31:56 AM[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/enquiries/summary[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7)
+[2m9:31:56 AM[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/visa-cases/a39b3576-3a4f-497e-ae37-5219b8c8aec1[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7)
+[2m9:31:56 AM[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/visa-cases/a39b3576-3a4f-497e-ae37-5219b8c8aec1/pre-departure[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7)
+[2m9:31:56 AM[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/tasks?candidateId=070aa598-6f64-437b-b708-c3432a62c291&visaCaseId=a39b3576-3a4f-497e-ae37-5219b8c8aec1&status=Open&pageSize=50[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7)
+[2m9:31:56 AM[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/document-types[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7)
+[2m9:31:56 AM[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/visa-cases/a39b3576-3a4f-497e-ae37-5219b8c8aec1/checklist[39m
+AggregateError [ETIMEDOUT]: 
+    at internalConnectMultiple (node:net:1194:18)
+    at afterConnectMultiple (node:net:1784:7)
+[2m9:35:55 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.tsx, /src/index.css[22m
+[2m9:35:55 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/layouts/StaffLayout.tsx[22m
+[2m9:35:55 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/layouts/StaffLayout.tsx[22m
+[2m9:59:42 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/pages/staff/Tracker.tsx[22m
+[2m9:59:42 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/pages/staff/Tracker.tsx[22m
+[2m9:59:42 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/staff/Tracker.tsx, /src/index.css[22m
+[2m11:03:59 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/staff/Tracker.tsx, /src/index.css[22m
+[2m11:03:59 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/staff/Tracker.tsx, /src/index.css[22m

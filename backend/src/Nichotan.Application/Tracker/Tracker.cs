@@ -1,6 +1,7 @@
 using FluentValidation;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
+using Nichotan.Application.Candidates;
 using Nichotan.Application.Common;
 using Nichotan.Domain.Audit;
 using Nichotan.Domain.Common;
@@ -13,16 +14,38 @@ public record TrackerEntryResult(Guid Id, TrackerKind Kind, string FullName, str
     public static TrackerEntryResult From(TrackerEntry e) => new(e.Id, e.Kind, e.FullName, e.PhoneNumber, e.DateSubmitted, e.Status, e.UpdatedByEmail ?? e.CreatedByEmail, e.UpdatedAtUtc ?? e.CreatedAtUtc, e.CreatedAtUtc);
 }
 
-/// <summary>Every tracked entry of one kind, newest first.</summary>
-public record ListTrackerEntriesQuery(TrackerKind Kind) : IQuery<IReadOnlyList<TrackerEntryResult>>;
+/// <summary>One page of the entries of one kind, newest first. The search matches the name, phone number or status, ignoring case.</summary>
+public record ListTrackerEntriesQuery(TrackerKind Kind, string? Search, int Page = 1, int PageSize = 25) : IQuery<PagedResult<TrackerEntryResult>>;
 
-public class ListTrackerEntriesHandler(IAppDbContext db, ICurrentUser current) : IQueryHandler<ListTrackerEntriesQuery, IReadOnlyList<TrackerEntryResult>>
+public class ListTrackerEntriesValidator : AbstractValidator<ListTrackerEntriesQuery>
 {
-    public async ValueTask<IReadOnlyList<TrackerEntryResult>> Handle(ListTrackerEntriesQuery query, CancellationToken cancellationToken)
+    public ListTrackerEntriesValidator()
+    {
+        RuleFor(x => x.Kind).IsInEnum();
+        RuleFor(x => x.Page).GreaterThanOrEqualTo(1);
+        RuleFor(x => x.PageSize).InclusiveBetween(1, 100);
+        RuleFor(x => x.Search).MaximumLength(100);
+    }
+}
+
+public class ListTrackerEntriesHandler(IAppDbContext db, ICurrentUser current) : IQueryHandler<ListTrackerEntriesQuery, PagedResult<TrackerEntryResult>>
+{
+    public async ValueTask<PagedResult<TrackerEntryResult>> Handle(ListTrackerEntriesQuery query, CancellationToken cancellationToken)
     {
         current.RequireAny(Guard.CaseWorkers);
-        var rows = await db.TrackerEntries.AsNoTracking().Where(e => e.Kind == query.Kind).OrderByDescending(e => e.CreatedAtUtc).ToListAsync(cancellationToken);
-        return rows.Select(TrackerEntryResult.From).ToList();
+        var rows = db.TrackerEntries.AsNoTracking().Where(e => e.Kind == query.Kind);
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim().ToLower();
+            var digits = new string(term.Where(char.IsDigit).ToArray());
+            rows = rows.Where(e => e.FullName.ToLower().Contains(term)
+                || e.Status.ToLower().Contains(term)
+                || (e.PhoneNumber != null && (e.PhoneNumber.Contains(term) || (digits.Length >= 3 && e.PhoneNumber.Replace(" ", "").Contains(digits)))));
+        }
+
+        var total = await rows.CountAsync(cancellationToken);
+        var page = await rows.OrderByDescending(e => e.CreatedAtUtc).ThenBy(e => e.Id).Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToListAsync(cancellationToken);
+        return new PagedResult<TrackerEntryResult>(page.Select(TrackerEntryResult.From).ToList(), query.Page, query.PageSize, total);
     }
 }
 
