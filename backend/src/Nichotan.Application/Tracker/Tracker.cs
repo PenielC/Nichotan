@@ -49,6 +49,23 @@ public class ListTrackerEntriesHandler(IAppDbContext db, ICurrentUser current) :
     }
 }
 
+/// <summary>How many lines of one kind have reached their milestone (admissions: done; visas: submitted) and how many have not.</summary>
+public record TrackerSummaryResult(TrackerKind Kind, string Milestone, int Total, int Reached, int NotReached);
+
+public record GetTrackerSummaryQuery(TrackerKind Kind) : IQuery<TrackerSummaryResult>;
+
+public class GetTrackerSummaryHandler(IAppDbContext db, ICurrentUser current) : IQueryHandler<GetTrackerSummaryQuery, TrackerSummaryResult>
+{
+    public async ValueTask<TrackerSummaryResult> Handle(GetTrackerSummaryQuery query, CancellationToken cancellationToken)
+    {
+        current.RequireAny(Guard.CaseWorkers);
+        // The rule reads free text, so it runs here rather than in SQL. The tracker is a short hand-kept list.
+        var statuses = await db.TrackerEntries.AsNoTracking().Where(e => e.Kind == query.Kind).Select(e => e.Status).ToListAsync(cancellationToken);
+        var reached = statuses.Count(s => TrackerRules.ReachedMilestone(query.Kind, s));
+        return new TrackerSummaryResult(query.Kind, TrackerRules.MilestoneWord(query.Kind), statuses.Count, reached, statuses.Count - reached);
+    }
+}
+
 /// <summary>Adds a line (no <c>Id</c>) or changes one's name or status. The kind of an existing line cannot change.</summary>
 public record SaveTrackerEntryCommand(Guid? Id, TrackerKind Kind, string FullName, string? PhoneNumber, DateOnly? DateSubmitted, string Status) : ICommand<TrackerEntryResult>;
 

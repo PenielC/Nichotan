@@ -26,3 +26,21 @@ export function formatSubmitted(date: string | null): string {
   const [y, m, d] = date.split('-').map(Number)
   return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
+
+export interface TrackerSummary {
+  kind: TrackerKind
+  /** The word the rule looks for: "done" for admissions, "submitted" for visas. */
+  milestone: string
+  total: number
+  reached: number
+  notReached: number
+}
+
+/**
+ * Whether a free-text status has reached the milestone: an admission says "done", a visa says "submitted".
+ * A "not" just before the word ("Not done") does not count. Mirrors TrackerRules on the server; change both together.
+ */
+export function reachedMilestone(kind: TrackerKind, status: string): boolean {
+  const word = kind === 'Visa' ? 'submitted' : 'done'
+  return new RegExp(`(?<!\\bnot\\s+)\\b${word}\\b`, 'i').test(status)
+}

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Nichotan.Domain.Common;
 
 namespace Nichotan.Domain.Tracker;
@@ -6,6 +7,19 @@ public enum TrackerKind
 {
     Visa,
     Admission,
+}
+
+/// <summary>
+/// Reads the free-text status. An admission counts as done when its status says "done"; a visa counts as submitted when its
+/// status says "submitted". A "not" just before the word (as in "Not done") does not count. The web app mirrors this rule
+/// in lib/tracker.ts to colour the status, so change both together.
+/// </summary>
+public static class TrackerRules
+{
+    public static string MilestoneWord(TrackerKind kind) => kind == TrackerKind.Visa ? "submitted" : "done";
+
+    public static bool ReachedMilestone(TrackerKind kind, string? status) =>
+        status is not null && Regex.IsMatch(status, $@"(?<!\bnot\s+)\b{MilestoneWord(kind)}\b", RegexOptions.IgnoreCase);
 }
 
 /// <summary>

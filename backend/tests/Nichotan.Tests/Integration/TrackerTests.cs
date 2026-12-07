@@ -94,6 +94,32 @@ public class TrackerTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task The_summary_counts_admissions_done_and_visas_submitted_against_the_rest()
+    {
+        var admin = await Flows.AdminAsync(api);
+        var before = await (await admin.GetAsync("/api/tracker/summary?kind=Admission")).Read<JsonElement>();
+        foreach (var status in new[] { "Done", "Trent (Done - 17/11/2026), VIU (Awaiting Documents)", "Not done", "Awaiting Documents" })
+        {
+            (await admin.PostAsJsonAsync("/api/tracker", new { kind = "Admission", fullName = Name(), status })).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        var after = await (await admin.GetAsync("/api/tracker/summary?kind=Admission")).Read<JsonElement>();
+        after.GetProperty("milestone").GetString().Should().Be("done");
+        (after.GetProperty("reached").GetInt32() - before.GetProperty("reached").GetInt32()).Should().Be(2);
+        (after.GetProperty("notReached").GetInt32() - before.GetProperty("notReached").GetInt32()).Should().Be(2);
+        after.GetProperty("total").GetInt32().Should().Be(after.GetProperty("reached").GetInt32() + after.GetProperty("notReached").GetInt32());
+
+        var visaBefore = await (await admin.GetAsync("/api/tracker/summary?kind=Visa")).Read<JsonElement>();
+        (await admin.PostAsJsonAsync("/api/tracker", new { kind = "Visa", fullName = Name(), status = "Submitted to Border Pass" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        var visaAfter = await (await admin.GetAsync("/api/tracker/summary?kind=Visa")).Read<JsonElement>();
+        visaAfter.GetProperty("milestone").GetString().Should().Be("submitted");
+        (visaAfter.GetProperty("reached").GetInt32() - visaBefore.GetProperty("reached").GetInt32()).Should().Be(1);
+
+        var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
+        (await candidate.GetAsync("/api/tracker/summary?kind=Visa")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task A_status_is_required()
     {
         var admin = await Flows.AdminAsync(api);

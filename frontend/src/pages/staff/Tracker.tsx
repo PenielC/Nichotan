@@ -14,7 +14,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ApiError, del, get, post, put, query, type Paged } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
-import { formatSubmitted, statusSuggestions, type TrackerEntry, type TrackerKind } from '@/lib/tracker'
+import { TrackerSummaryChart } from '@/components/tracker-summary'
+import { formatSubmitted, reachedMilestone, statusSuggestions, type TrackerEntry, type TrackerKind, type TrackerSummary } from '@/lib/tracker'
 
 const errorMessage = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
 
@@ -25,7 +26,12 @@ const kinds: { value: TrackerKind; label: string; noun: string }[] = [
 
 const pageSize = 25
 
-const statusInputClass = 'h-9 w-full min-w-44 rounded-lg border border-input bg-card px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60'
+const visaTone = {
+  submitted: 'border-l-4 border-l-[#357a1a] bg-[#eef5e3]',
+  pending: 'border-l-4 border-l-[#e07b12] bg-[#fdf1e3]',
+}
+
+const statusInputClass = 'h-9 w-full min-w-44 rounded-lg border border-input px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60'
 
 export function TrackerPage() {
   // The tab, search and page live in the address, so a refresh or a shared link keeps them.
@@ -57,6 +63,11 @@ export function TrackerPage() {
     queryKey: ['tracker', kind, search, page, pageSize],
     queryFn: () => get<Paged<TrackerEntry>>(`/api/tracker${query({ kind, search, page, pageSize })}`),
     placeholderData: keepPreviousData,
+  })
+  const summary = useQuery({
+    queryKey: ['tracker', 'summary', kind],
+    queryFn: () => get<TrackerSummary>(`/api/tracker/summary${query({ kind })}`),
+    enabled: kind === 'Admission',
   })
   const pages = list.data ? Math.max(1, Math.ceil(list.data.total / pageSize)) : 1
 
@@ -103,6 +114,10 @@ export function TrackerPage() {
           <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search by name, phone or status" className="h-10 bg-card pl-9" maxLength={100} />
         </label>
       </div>
+
+      {kind === 'Admission' && summary.data && (
+        <TrackerSummaryChart summary={summary.data} label={{ title: 'Admissions done against not done', reached: 'Done', notReached: 'Not done' }} />
+      )}
 
       {list.isError ? (
         <FormError message="We couldn’t load the tracker. Please refresh the page." />
@@ -202,11 +217,13 @@ function StatusInput({ entry, saving, onSave }: { entry: TrackerEntry; saving: b
     if (!next) return setText(entry.status)
     if (next !== entry.status) onSave(next)
   }
+  // Visas get a colour: green once the status says submitted, orange until then. The text stays dark so it reads either way.
+  const tone = entry.kind === 'Visa' ? (reachedMilestone('Visa', entry.status) ? visaTone.submitted : visaTone.pending) : 'bg-card'
   return (
     <input
       aria-label={`Status for ${entry.fullName}`}
       list={listId}
-      className={statusInputClass}
+      className={`${statusInputClass} ${tone}`}
       maxLength={100}
       value={text}
       disabled={saving}

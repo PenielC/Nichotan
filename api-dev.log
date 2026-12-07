@@ -1,152 +1,123 @@
 Using launch settings from src\Nichotan.Api\Properties\launchSettings.json...
 Building...
-[11:05:16 INF] The reminder worker runs every 15 minutes
-[11:05:16 INF] Now listening on: http://localhost:5210
-[11:05:16 INF] Application started. Press Ctrl+C to shut down.
-[11:05:16 INF] Hosting environment: Development
-[11:05:16 INF] Content root path: C:\Users\DELL i5\Documents\repos\Nichotan\backend\src\Nichotan.Api
-[11:05:17 INF] HTTP GET /swagger/index.html responded 200 in 153.4022 ms
-[11:05:53 INF] HTTP POST /api/auth/login responded 200 in 1797.4425 ms
-[11:05:53 INF] HTTP POST /api/tracker responded 401 in 81.1692 ms
-[11:05:57 INF] HTTP GET /swagger/index.html responded 200 in 5.1360 ms
-[11:05:58 INF] HTTP POST /api/auth/login responded 200 in 453.4331 ms
-[11:06:05 INF] HTTP POST /api/auth/login responded 200 in 583.6073 ms
-[11:06:05 INF] HTTP POST /api/tracker responded 200 in 322.1958 ms
-[11:06:05 INF] HTTP POST /api/tracker responded 200 in 29.2846 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 25.9546 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 17.7076 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 17.4808 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 16.8832 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 28.8264 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 15.5699 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 15.3384 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 16.3080 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 16.4047 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 15.5656 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 13.4135 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 18.3233 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 65.7823 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 31.5439 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 20.2921 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 21.4956 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 17.9520 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 17.5867 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 19.1900 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 19.4182 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 19.0167 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 17.5071 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 16.0662 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 19.5634 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 19.5162 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 20.1350 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 17.3648 ms
-[11:06:06 INF] HTTP POST /api/tracker responded 200 in 17.9309 ms
-[11:06:17 INF] HTTP POST /api/auth/refresh responded 401 in 86.6350 ms
-[11:06:18 INF] HTTP POST /api/auth/login responded 200 in 304.7489 ms
-[11:06:19 INF] HTTP POST /api/auth/refresh responded 200 in 82.5126 ms
-[11:06:19 INF] HTTP GET /api/tracker responded 200 in 293.5450 ms
-[11:06:19 INF] HTTP GET /api/enquiries/summary responded 200 in 334.6004 ms
-[11:06:21 INF] HTTP GET /api/tracker responded 200 in 91.3200 ms
-[11:06:21 INF] HTTP GET /api/tracker responded 200 in 86.5173 ms
-[11:06:23 INF] HTTP GET /api/tracker responded 200 in 175.1187 ms
-[11:06:53 INF] HTTP DELETE /api/tracker/0d9b15d5-aaf9-4804-bfe9-56e3ab13f737 responded 204 in 66.4020 ms
-[11:06:53 INF] HTTP DELETE /api/tracker/0d70b360-724f-43ea-94fd-304fae4187ed responded 204 in 15.9912 ms
-[11:06:53 INF] HTTP DELETE /api/tracker/f44bbf8b-1469-4370-9a2d-34f1cbe13b7c responded 204 in 21.7095 ms
-[11:06:53 INF] HTTP DELETE /api/tracker/8590197b-97f6-49c4-aa91-6be1c3f2895e responded 204 in 15.5497 ms
-[11:06:53 INF] HTTP DELETE /api/tracker/7c077aa6-808d-4bf1-9a39-3b594a508358 responded 204 in 14.3828 ms
-[11:06:53 INF] HTTP DELETE /api/tracker/fccf7ff4-7d40-4c94-baae-69f3a37df8d5 responded 204 in 16.4305 ms
-[11:06:53 INF] HTTP DELETE /api/tracker/ad7f7b4f-918a-42aa-9771-189474167699 responded 204 in 15.1744 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/534e82aa-71ff-45c7-bb9a-be8df8009cba responded 204 in 16.1396 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/005e9e65-1591-4da4-828d-2b0d341f0179 responded 204 in 15.1411 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/5ebf7267-7069-414c-8a34-cc93d14a2a5c responded 204 in 16.3572 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/9702ce4e-2475-4779-90ba-b8fac1c979cb responded 204 in 14.8436 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/080d0a9e-d5d3-4d00-b9c3-c5418174f2fc responded 204 in 19.4872 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/475b2bfc-d14e-41dd-a99b-905d584f7e1b responded 204 in 15.8272 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/f1bd4254-275a-45e3-97c4-9b1d026eb99f responded 204 in 15.6413 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/d1fc6698-9aa0-44a4-9d32-aac41e7bef8d responded 204 in 17.4117 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/55ad28e2-d2d8-4e1f-be5c-2f2dc508f704 responded 204 in 13.5619 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/94102804-98c9-4684-9c07-35116389340e responded 204 in 16.1380 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/1127412d-c0b3-497f-abb8-d1584eede9ca responded 204 in 13.5082 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/d1147e95-5409-4a50-802a-4faad978a02e responded 204 in 14.8343 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/3203c880-2d56-4c14-8f67-538838f9a2d1 responded 204 in 13.1327 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/47dadfea-c1db-4f79-9045-706ff9482019 responded 204 in 16.2268 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/97103211-0b06-4de9-97c7-54e9bd379553 responded 204 in 15.1448 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/ee6156e5-e3cd-47a5-9f25-0b9def4f414f responded 204 in 13.3391 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/e1df7247-8a1e-4a9a-b914-1c80e4d34d94 responded 204 in 15.0504 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/cc98ec20-faf1-48c6-8372-8e9fe72e563d responded 204 in 17.0508 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/f1047907-ecad-402a-9032-e22d2f213aae responded 204 in 12.0241 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/7b6f4d74-13c7-4587-ac95-f9140daf2573 responded 204 in 15.5725 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/843fe7bb-eed4-4207-aabd-56d6cdf0abb1 responded 204 in 12.9422 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/657c1b90-bc5e-4212-bf9d-4669ce4ca1da responded 204 in 15.0854 ms
-[11:06:54 INF] HTTP DELETE /api/tracker/a0d05941-60c4-4af7-801d-a1d8b111e505 responded 204 in 13.7956 ms
-[11:07:02 INF] HTTP POST /api/auth/login responded 200 in 107.7513 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 11.1035 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 12.0015 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 15.3986 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 12.7589 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 9.5044 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 10.1484 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 11.9160 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 12.4544 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 11.2873 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 12.6753 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 12.6115 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 11.3902 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 10.7873 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 10.4756 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 10.4341 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 10.7957 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 10.7434 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 10.8984 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 14.4264 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 11.2648 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 10.3781 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 11.5862 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 9.8933 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 11.0191 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 10.6739 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 10.7520 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 11.8979 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 10.3323 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 10.4103 ms
-[11:07:02 INF] HTTP POST /api/tracker responded 200 in 9.7318 ms
-[11:07:05 INF] HTTP POST /api/auth/refresh responded 401 in 0.8714 ms
-[11:07:06 INF] HTTP POST /api/auth/login responded 200 in 207.2425 ms
-[11:07:06 INF] HTTP POST /api/auth/refresh responded 200 in 32.5489 ms
-[11:07:06 INF] HTTP GET /api/enquiries/summary responded 200 in 33.4754 ms
-[11:07:06 INF] HTTP GET /api/tracker responded 200 in 32.3367 ms
-[11:07:07 INF] HTTP GET /api/tracker responded 200 in 11.1812 ms
-[11:07:08 INF] HTTP GET /api/tracker responded 200 in 51.9533 ms
-[11:07:09 INF] HTTP GET /api/tracker responded 200 in 9.0732 ms
-[11:07:10 INF] HTTP GET /api/tracker responded 200 in 44.5479 ms
-[11:07:12 INF] HTTP GET /api/tracker responded 200 in 12.0301 ms
-[11:07:13 INF] HTTP DELETE /api/tracker/444008f6-39c9-4013-b69b-712e1d6f8f16 responded 204 in 27.8024 ms
-[11:07:13 INF] HTTP DELETE /api/tracker/665639af-f7df-4a61-8a58-e3231a178da5 responded 204 in 11.6962 ms
-[11:07:13 INF] HTTP DELETE /api/tracker/a71662ff-12fd-4093-85fc-bede78cc3774 responded 204 in 11.3672 ms
-[11:07:13 INF] HTTP DELETE /api/tracker/7ddc9364-f8b7-41dd-bb1b-33299eb971a3 responded 204 in 12.7492 ms
-[11:07:13 INF] HTTP DELETE /api/tracker/f946552f-72f9-4e69-8f48-0d34f96f2a21 responded 204 in 13.1911 ms
-[11:07:13 INF] HTTP DELETE /api/tracker/2763e188-08ab-4b33-b211-1970eb475bb1 responded 204 in 12.6926 ms
-[11:07:13 INF] HTTP DELETE /api/tracker/2c74fffa-4a13-4f5b-8a83-4716307730fb responded 204 in 12.4741 ms
-[11:07:13 INF] HTTP DELETE /api/tracker/0ca6056e-a69d-42cd-a9e5-7930cc9c1d93 responded 204 in 12.7898 ms
-[11:07:13 INF] HTTP DELETE /api/tracker/ef1ca16d-50af-4fe9-8e92-445b29b1bd7e responded 204 in 13.1106 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/8aaefcee-5cdc-415c-bb44-015105f168ca responded 204 in 12.6010 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/b5ab09d5-788f-4f98-b443-86db08d9c6bd responded 204 in 13.3678 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/a03069fb-76fc-4b74-b963-1ba1661514ab responded 204 in 13.4859 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/afb69de7-d1ee-42a7-b746-1a7db9b16182 responded 204 in 14.2942 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/fcab7452-db0f-4d00-b11f-064123fe9231 responded 204 in 14.3141 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/16da3091-ebce-473e-b9d4-6acf3b1e3c8e responded 204 in 12.7143 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/806af127-502a-4a22-b78b-1e12435937bd responded 204 in 11.4746 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/45a79b50-64ef-4fd3-bfb2-e1702efd699d responded 204 in 10.8493 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/d34fc939-23fc-431c-af9d-aa697ed436af responded 204 in 11.8812 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/22254373-81f1-416a-a85d-91a56795dd26 responded 204 in 10.8336 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/426e3a26-bcef-444c-a2c0-7fa0900e06dc responded 204 in 12.3468 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/73db9c56-c143-4bdc-bc3d-4ee6f61bae82 responded 204 in 13.9303 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/d8cb454b-71e7-4349-8161-65d0dfc6a4a9 responded 204 in 12.7777 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/47c5f195-8e04-428b-b932-1a5cc3a90b77 responded 204 in 11.9544 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/bb2d1600-a748-4301-9348-7da822b12c23 responded 204 in 11.7818 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/65ec37f5-0306-4988-87b3-5bd62fa59701 responded 204 in 12.4366 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/88818754-2431-45ff-8c08-43abe845e653 responded 204 in 14.0576 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/ef29d3ef-4aff-41ec-9465-e18571d896dd responded 204 in 14.2177 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/cfb92ed5-6ff2-43a3-96dd-d8201222bfbf responded 204 in 12.3642 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/17779065-1de5-4dfa-a448-a50baff669ad responded 204 in 12.3461 ms
-[11:07:14 INF] HTTP DELETE /api/tracker/91a7a2e4-e5ec-4efa-bf64-faa49dd4de84 responded 204 in 11.9711 ms
+[13:35:19 INF] The reminder worker runs every 15 minutes
+[13:35:19 INF] Now listening on: http://localhost:5210
+[13:35:19 INF] Application started. Press Ctrl+C to shut down.
+[13:35:19 INF] Hosting environment: Development
+[13:35:19 INF] Content root path: C:\Users\DELL i5\Documents\repos\Nichotan\backend\src\Nichotan.Api
+[13:35:22 INF] HTTP GET /swagger/index.html responded 200 in 101.2478 ms
+[13:35:32 INF] HTTP POST /api/auth/login responded 200 in 812.4629 ms
+[13:35:32 INF] HTTP POST /api/tracker responded 200 in 265.0540 ms
+[13:35:32 INF] HTTP POST /api/tracker responded 200 in 30.5344 ms
+[13:35:32 INF] HTTP POST /api/tracker responded 200 in 36.4573 ms
+[13:35:39 INF] HTTP POST /api/auth/refresh responded 401 in 82.3979 ms
+[13:35:40 INF] HTTP POST /api/auth/login responded 200 in 362.8016 ms
+[13:35:40 INF] HTTP POST /api/auth/refresh responded 200 in 131.5858 ms
+[13:35:41 INF] HTTP GET /api/tracker responded 200 in 469.4457 ms
+[13:35:41 INF] HTTP GET /api/enquiries/summary responded 200 in 487.0808 ms
+[13:35:41 INF] HTTP GET /api/tracker/summary responded 200 in 538.5786 ms
+[13:35:42 INF] HTTP POST /api/auth/refresh responded 200 in 94.0221 ms
+[13:35:42 INF] HTTP GET /api/tracker responded 200 in 48.5384 ms
+[13:35:42 INF] HTTP GET /api/enquiries/summary responded 200 in 62.7816 ms
+[13:35:44 INF] HTTP POST /api/auth/refresh responded 401 in 0.9469 ms
+[13:35:45 INF] HTTP POST /api/auth/login responded 200 in 241.4102 ms
+[13:35:46 INF] HTTP POST /api/auth/refresh responded 200 in 33.3943 ms
+[13:35:46 INF] HTTP GET /api/tracker/summary responded 200 in 19.7876 ms
+[13:35:46 INF] HTTP GET /api/enquiries/summary responded 200 in 33.6873 ms
+[13:35:46 INF] HTTP GET /api/tracker responded 200 in 36.8525 ms
+[13:35:47 INF] HTTP POST /api/auth/refresh responded 200 in 33.4245 ms
+[13:35:47 INF] HTTP GET /api/tracker responded 200 in 80.9245 ms
+[13:35:47 INF] HTTP GET /api/enquiries/summary responded 200 in 98.5389 ms
+[13:35:48 INF] HTTP DELETE /api/tracker/c432c714-630b-4a23-8f1d-e28a1be20aa1 responded 204 in 179.3800 ms
+[13:35:48 INF] HTTP DELETE /api/tracker/69066df4-0f44-4053-928f-35d2df24cedb responded 204 in 80.3315 ms
+[13:35:48 INF] HTTP DELETE /api/tracker/ae7e9e82-2a84-4807-a348-f67446dbb11a responded 204 in 92.4960 ms
+[14:01:15 INF] HTTP POST /api/auth/refresh responded 200 in 893.1117 ms
+[14:01:15 INF] HTTP GET /api/tracker responded 200 in 52.1142 ms
+[14:01:15 INF] HTTP GET /api/enquiries/summary responded 200 in 86.6729 ms
+[19:59:03 INF] HTTP POST /api/auth/refresh responded 200 in 578.5616 ms
+[19:59:04 INF] HTTP GET /api/tracker responded 200 in 386.8318 ms
+[19:59:04 INF] HTTP GET /api/enquiries/summary responded 200 in 684.8545 ms
+[22:19:04 INF] HTTP GET /swagger/index.html responded 200 in 1092.9454 ms
+[22:19:06 INF] HTTP GET /swagger/index.js responded 200 in 15.6010 ms
+[22:19:09 INF] HTTP GET /swagger/index.css responded 200 in 4330.0840 ms
+[22:19:09 INF] HTTP GET /swagger/swagger-ui.css responded 200 in 5050.5127 ms
+[22:19:11 INF] HTTP GET /swagger/swagger-ui-standalone-preset.js responded 200 in 6506.6026 ms
+[22:19:11 INF] HTTP GET /swagger/swagger-ui-bundle.js responded 200 in 6937.5823 ms
+[23:01:03 ERR] An error occurred using the connection to database 'nichotan' on server 'tcp://localhost:5438'.
+[23:01:07 ERR] An exception occurred while iterating over the results of a query for context type 'Nichotan.Infrastructure.Persistence.AppDbContext'.
+System.InvalidOperationException: An exception has been raised that is likely due to a transient failure.
+ ---> Npgsql.NpgsqlException (0x80004005): The operation has timed out
+ ---> System.TimeoutException: The operation has timed out.
+   at Npgsql.ThrowHelper.ThrowNpgsqlExceptionWithInnerTimeoutException(String message)
+   at Npgsql.Util.NpgsqlTimeout.Check()
+   at Npgsql.Util.NpgsqlTimeout.CheckAndGetTimeLeft()
+   at Npgsql.Internal.NpgsqlConnector.ConnectAsync(NpgsqlTimeout timeout, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.RawOpen(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.<Get>g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlConnection.<Open>g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenAsync(CancellationToken cancellationToken, Boolean errorsExpected)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+System.InvalidOperationException: An exception has been raised that is likely due to a transient failure.
+ ---> Npgsql.NpgsqlException (0x80004005): The operation has timed out
+ ---> System.TimeoutException: The operation has timed out.
+   at Npgsql.ThrowHelper.ThrowNpgsqlExceptionWithInnerTimeoutException(String message)
+   at Npgsql.Util.NpgsqlTimeout.Check()
+   at Npgsql.Util.NpgsqlTimeout.CheckAndGetTimeLeft()
+   at Npgsql.Internal.NpgsqlConnector.ConnectAsync(NpgsqlTimeout timeout, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.RawOpen(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.<Get>g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlConnection.<Open>g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenAsync(CancellationToken cancellationToken, Boolean errorsExpected)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+[23:01:07 ERR] A reminder run failed; it will be tried again on the next tick
+System.InvalidOperationException: An exception has been raised that is likely due to a transient failure.
+ ---> Npgsql.NpgsqlException (0x80004005): The operation has timed out
+ ---> System.TimeoutException: The operation has timed out.
+   at Npgsql.ThrowHelper.ThrowNpgsqlExceptionWithInnerTimeoutException(String message)
+   at Npgsql.Util.NpgsqlTimeout.Check()
+   at Npgsql.Util.NpgsqlTimeout.CheckAndGetTimeLeft()
+   at Npgsql.Internal.NpgsqlConnector.ConnectAsync(NpgsqlTimeout timeout, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.RawOpen(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.<Get>g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlConnection.<Open>g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenAsync(CancellationToken cancellationToken, Boolean errorsExpected)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+   at Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync[TSource](IQueryable`1 source, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync[TSource](IQueryable`1 source, CancellationToken cancellationToken)
+   at Nichotan.Application.Reminders.ReminderService.SendBiometricsRemindersAsync(DateTime nowUtc, CancellationToken cancellationToken) in C:\Users\DELL i5\Documents\repos\Nichotan\backend\src\Nichotan.Application\Reminders\ReminderService.cs:line 74
+   at Nichotan.Application.Reminders.ReminderService.RunAsync(DateTime nowUtc, CancellationToken cancellationToken) in C:\Users\DELL i5\Documents\repos\Nichotan\backend\src\Nichotan.Application\Reminders\ReminderService.cs:line 58
+   at Nichotan.Api.ReminderWorker.RunOnceAsync(CancellationToken cancellationToken) in C:\Users\DELL i5\Documents\repos\Nichotan\backend\src\Nichotan.Api\ReminderWorker.cs:line 48
+   at Nichotan.Api.ReminderWorker.RunOnceAsync(CancellationToken cancellationToken) in C:\Users\DELL i5\Documents\repos\Nichotan\backend\src\Nichotan.Api\ReminderWorker.cs:line 52

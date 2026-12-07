@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import PageHero from "@/components/PageHero";
 import Section, { Heading } from "@/components/Section";
 import content from "@/content/content.json";
-import { site } from "@/content/site";
 
 const r = content.requirements;
 
@@ -36,15 +35,6 @@ export default function Requirements() {
             <List items={r.graduateItems} />
           </div>
         </div>
-        <a
-          href={site.applicationFormUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-10 inline-block rounded-md bg-forest px-6 py-3 font-semibold text-on-forest hover:brightness-110"
-        >
-          {r.button}
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
       </Section>
     </>
   );
