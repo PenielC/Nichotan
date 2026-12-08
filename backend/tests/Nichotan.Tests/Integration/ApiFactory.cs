@@ -29,6 +29,8 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     public FakeEmailSender Emails { get; } = new();
 
+    public FakeFormScanReader ScanReader { get; } = new();
+
     public ApiFactory()
     {
         // Start from an empty database every run.
@@ -58,6 +60,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         {
             services.AddSingleton<IEmailSender>(Emails);
             services.AddSingleton<IObjectStorage, FakeObjectStorage>();
+            services.AddSingleton<Nichotan.Application.Applications.IFormScanReader>(ScanReader);
         });
     }
 
@@ -69,6 +72,22 @@ public class ApiFactory : WebApplicationFactory<Program>
 public class ApiCollection : ICollectionFixture<ApiFactory>
 {
     public const string Name = "api";
+}
+
+/// <summary>Stands in for Azure Document Intelligence: returns whatever a test sets, and counts the files it was given.</summary>
+public class FakeFormScanReader : Nichotan.Application.Applications.IFormScanReader
+{
+    public bool IsAvailable { get; set; } = true;
+
+    public Nichotan.Application.Applications.ScannedDocument Result { get; set; } = new([], []);
+
+    public int Reads { get; private set; }
+
+    public Task<Nichotan.Application.Applications.ScannedDocument> ReadAsync(Stream content, string contentType, CancellationToken cancellationToken)
+    {
+        Reads++;
+        return Task.FromResult(Result);
+    }
 }
 
 public class FakeEmailSender : IEmailSender

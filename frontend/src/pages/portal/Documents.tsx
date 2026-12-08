@@ -20,9 +20,15 @@ import { formatDate } from '@/lib/format'
 const documentsKey = ['documents', 'mine'] as const
 
 export default function Documents() {
-  const overview = useQuery({ queryKey: documentsKey, queryFn: () => get<DocumentsOverview>('/api/documents/mine') })
+  const overview = useQuery({
+    queryKey: documentsKey,
+    queryFn: () => get<DocumentsOverview>('/api/documents/mine'),
+  })
   const queryClient = useQueryClient()
-  const [uploading, setUploading] = useState<{ slot: DocumentSlot; position?: number } | null>(null)
+  const [uploading, setUploading] = useState<{
+    slot: DocumentSlot
+    position?: number
+  } | null>(null)
   const [uploadingMany, setUploadingMany] = useState(false)
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['documents'] })
@@ -54,6 +60,13 @@ export default function Documents() {
         <FormError message="We couldn’t load your documents. Please refresh the page." />
       ) : !overview.data ? (
         <Skeleton className="h-96" />
+      ) : overview.data.slots.length === 0 ? (
+        <Card>
+          <CardContent className="py-10 text-center">
+            <p className="font-medium text-ink">Nothing to upload yet</p>
+            <p className="mt-1 text-sm text-muted-foreground">Your counsellor will let you know what to send.</p>
+          </CardContent>
+        </Card>
       ) : (
         <>
           {outstanding > 0 && (
@@ -65,17 +78,19 @@ export default function Documents() {
               <AlertDescription>Files must be PDF, JPG or PNG, up to 10 MB each. A clear photo from your phone is fine.</AlertDescription>
             </Alert>
           )}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg text-ink">For all your applications</CardTitle>
-              <CardDescription>Upload these once. We use them for every school you apply to.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-3">
-              {shared.map((s) => (
-                <SlotRow key={s.documentTypeId} slot={s} onUpload={(position) => setUploading({ slot: s, position })} onChanged={refresh} />
-              ))}
-            </CardContent>
-          </Card>
+          {shared.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg text-ink">For all your applications</CardTitle>
+                <CardDescription>Upload these once. We use them for every school you apply to.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-3">
+                {shared.map((s) => (
+                  <SlotRow key={s.documentTypeId} slot={s} onUpload={(position) => setUploading({ slot: s, position })} onChanged={refresh} />
+                ))}
+              </CardContent>
+            </Card>
+          )}
           {[...perApplication.entries()].map(([label, slots]) => (
             <Card key={label}>
               <CardHeader>
@@ -92,14 +107,7 @@ export default function Documents() {
         </>
       )}
 
-      {uploading && (
-        <UploadDialog
-          slot={uploading.slot}
-          position={uploading.position}
-          onClose={() => setUploading(null)}
-          onDone={refresh}
-        />
-      )}
+      {uploading && <UploadDialog slot={uploading.slot} position={uploading.position} onClose={() => setUploading(null)} onDone={refresh} />}
       {uploadingMany && overview.data && <BulkUploadDialog slots={overview.data.slots} onClose={() => setUploadingMany(false)} onDone={refresh} />}
     </div>
   )
@@ -136,6 +144,7 @@ function SlotRow({ slot, onUpload, onChanged }: { slot: DocumentSlot; onUpload: 
               {slot.expiresOn ? ` · expires ${dayText(slot.expiresOn)}` : ''}
             </p>
           )}
+          {slot.links && slot.links.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Used for {slot.links.map((l) => l.label).join(', ')}</p>}
           {slot.reviewNote && (
             <p className="mt-2 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
               <span className="font-medium">What to fix:</span> {slot.reviewNote}
@@ -143,7 +152,16 @@ function SlotRow({ slot, onUpload, onChanged }: { slot: DocumentSlot; onUpload: 
           )}
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
-          {fromSchool ? <Badge variant="secondary">From your school</Badge> : <SlotBadge status={slot.status} label={slot.isAutomatic ? (slot.status === 'Accepted' ? 'Done' : 'Waiting for your signature') : !slot.needsReview && slot.status === 'Uploaded' ? 'Uploaded' : candidateSlotLabel[slot.status]} />}
+          {fromSchool ? (
+            <Badge variant="secondary">From your school</Badge>
+          ) : (
+            <SlotBadge
+              status={slot.status}
+              label={
+                slot.isAutomatic ? (slot.status === 'Accepted' ? 'Done' : 'Waiting for your signature') : !slot.needsReview && slot.status === 'Uploaded' ? 'Uploaded' : candidateSlotLabel[slot.status]
+              }
+            />
+          )}
           {slot.isAutomatic ? (
             slot.status !== 'Accepted' && (
               <Button asChild variant="outline" size="sm">

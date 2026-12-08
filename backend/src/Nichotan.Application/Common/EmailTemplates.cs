@@ -34,6 +34,15 @@ public static class EmailTemplates
         link,
         "This invitation expires in 72 hours.");
 
+    public static EmailMessage StudentInvitation(string to, string firstName, string link) => Build(
+        to,
+        "Your Nichotan student account is ready",
+        firstName,
+        "Your Nichotan counsellor has created an account for you, so you can follow your applications, upload documents and see what's next. Open the link to sign in.",
+        "Sign in to Nichotan",
+        link,
+        "This link signs you in without a password. It works once and expires in 72 hours. Don't forward this email. If the link has expired, ask your counsellor to send a new one.");
+
     public static EmailMessage FormReopened(string to, string firstName, string link) => Build(
         to,
         "Your Nichotan application form needs a few changes",

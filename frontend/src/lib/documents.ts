@@ -4,7 +4,7 @@ export type SlotStatus = 'Missing' | 'Uploaded' | 'UnderReview' | 'Accepted' | '
 export type DocumentStatus = 'Uploaded' | 'UnderReview' | 'Accepted' | 'NeedsResubmission'
 export type DocumentScope = 'Candidate' | 'Application'
 /** Anything but None is managed by the system (the school's letters). */
-export type DocumentPurpose = 'None' | 'OfferLetter' | 'AcceptanceLetter' | 'PalLetter' | 'BiometricsLetter' | 'DecisionLetter'
+export type DocumentPurpose = 'None' | 'OfferLetter' | 'AcceptanceLetter' | 'PalLetter' | 'BiometricsLetter' | 'DecisionLetter' | 'PaperApplicationForm'
 
 export interface DocumentSlot {
   documentTypeId: string
@@ -30,6 +30,16 @@ export interface DocumentSlot {
   allowsMultipleFiles: boolean
   /** The files in the document now, in the order they were first added. */
   files: SlotFile[]
+  /** For a shared document: the applications it is linked to. */
+  links?: SlotLink[] | null
+  /** On a checklist: the student has this document, but it isn't linked to this application yet. */
+  unlinkedDocumentId?: string | null
+}
+
+/** An application a shared document goes with. */
+export interface SlotLink {
+  applicationId: string
+  label: string
 }
 
 export interface SlotFile {
@@ -44,6 +54,10 @@ export interface SlotFile {
 export interface DocumentsOverview {
   candidateId: string
   slots: DocumentSlot[]
+  /** Documents can only be uploaded once the student has an application to link them to. */
+  hasOpenApplication: boolean
+  /** The applications a shared document can be linked to now. */
+  openApplications?: SlotLink[] | null
 }
 
 export interface DocumentGaps {
@@ -70,10 +84,27 @@ export interface DocumentDetail {
   documentTypeId: string
   typeName: string
   applicationId: string | null
+  linkedApplicationIds?: string[] | null
   status: DocumentStatus
   currentVersion: number
-  versions: { versionNumber: number; fileName: string; contentType: string; sizeBytes: number; uploadedAtUtc: string; uploadedBy: string | null; expiresOn: string | null; position: number; removed: boolean }[]
-  reviews: { versionNumber: number; decision: DocumentStatus; note: string | null; reviewer: string | null; reviewedAtUtc: string }[]
+  versions: {
+    versionNumber: number
+    fileName: string
+    contentType: string
+    sizeBytes: number
+    uploadedAtUtc: string
+    uploadedBy: string | null
+    expiresOn: string | null
+    position: number
+    removed: boolean
+  }[]
+  reviews: {
+    versionNumber: number
+    decision: DocumentStatus
+    note: string | null
+    reviewer: string | null
+    reviewedAtUtc: string
+  }[]
 }
 
 export interface ReviewQueueItem {
@@ -151,13 +182,22 @@ export const canUploadTo = (s: Pick<DocumentSlot, 'isAutomatic' | 'purpose' | 's
 export const slotKey = (s: Pick<DocumentSlot, 'documentTypeId' | 'applicationId'>) => `${s.documentTypeId}:${s.applicationId ?? ''}`
 
 const fillerWords = new Set(['of', 'the', 'and', 'for', 'my', 'copy', 'scan', 'to', 'a'])
-const words = (text: string) => text.toLowerCase().replace(/\.[a-z0-9]+$/, '').split(/[^a-z]+/).filter((w) => w.length > 1 && !fillerWords.has(w))
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/\.[a-z0-9]+$/, '')
+    .split(/[^a-z]+/)
+    .filter((w) => w.length > 1 && !fillerWords.has(w))
 
 /**
  * Picks the document a file is probably for, from its name ("my-passport.pdf" is the passport). It only answers when one slot is
  * clearly the best match, and never one already taken, so a wrong guess is rare and the student can always change it.
  */
-export function guessSlot(fileName: string, slots: (Pick<DocumentSlot, 'documentTypeId' | 'applicationId' | 'typeName'> & { allowsMultipleFiles?: boolean })[], taken: ReadonlySet<string>): string | null {
+export function guessSlot(
+  fileName: string,
+  slots: (Pick<DocumentSlot, 'documentTypeId' | 'applicationId' | 'typeName'> & { allowsMultipleFiles?: boolean })[],
+  taken: ReadonlySet<string>,
+): string | null {
   const fileWords = new Set(words(fileName))
   let best: { key: string; ratio: number; hits: number } | null = null
   let tied = false

@@ -60,7 +60,8 @@ public class GetMonthlyReportHandler(IAppDbContext db, ICurrentUser current, ICl
         var asAt = to < today ? to : today;
 
         // Applications that match the filters; everything else is measured within this set.
-        var applications = db.AdmissionApplications.AsNoTracking().AsQueryable();
+        // An application started by an upload isn't in the pipeline until its school is chosen (BR-6.21).
+        var applications = db.AdmissionApplications.AsNoTracking().Where(a => a.ProgrammeId != null);
         if (query.Country is { } country) applications = applications.Where(a => a.Country == country);
         if (query.Level is { } level) applications = applications.Where(a => a.Level == level);
         if (query.InstitutionId is { } institutionId) applications = applications.Where(a => a.InstitutionId == institutionId);

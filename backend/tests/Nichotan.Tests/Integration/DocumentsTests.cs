@@ -51,50 +51,138 @@ public class DocumentsTests(ApiFactory api)
         (await (await staff.PostAsJsonAsync("/api/admissions", new { candidateId, programmeId, intakeTerm = "Fall", intakeYear = Year })).Read<JsonElement>()).GetProperty("summary").GetProperty("id").GetGuid();
 
     [Fact]
-    public async Task Everyone_starts_with_the_always_required_documents_and_nothing_uploaded()
+    public async Task A_student_can_upload_before_any_application_and_that_starts_one_with_the_school_still_to_choose()
     {
+        var (admin, counsellor, _, institutionId, ugProgramme, _) = await SetUpAsync();
         var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
-        var overview = await OverviewAsync(candidate);
+        var candidateId = await CandidateIdAsync(candidate);
+        var passport = await TypeIdAsync(admin, "Passport");
 
-        overview.GetProperty("slots").EnumerateArray().Select(s => s.GetProperty("typeName").GetString()).Should().BeEquivalentTo("Passport", "Academic records", "Nichotan application form");
-        Slot(overview, "Passport").GetProperty("status").GetString().Should().Be("Missing");
-        Slot(overview, "Passport").GetProperty("required").GetBoolean().Should().BeTrue();
-        Slot(overview, "Nichotan application form").GetProperty("isAutomatic").GetBoolean().Should().BeTrue();
+        // No application yet: they're asked for what every student needs, and can upload it.
+        var before = await OverviewAsync(candidate);
+        before.GetProperty("hasOpenApplication").GetBoolean().Should().BeFalse();
+        before.GetProperty("slots").EnumerateArray().Select(s => s.GetProperty("typeName").GetString()).Should().BeEquivalentTo("Passport", "Academic records", "Nichotan application form");
+        var upload = await UploadAsync(candidate, passport, Pdf("early"));
+        upload.IsSuccessStatusCode.Should().BeTrue();
+        var started = (await upload.Read<JsonElement>()).GetProperty("linkedApplicationIds").EnumerateArray().Single().GetGuid();
+
+        // That started an application with the school to be chosen. It's on the student's list but can't move on yet.
+        var after = await OverviewAsync(candidate);
+        after.GetProperty("hasOpenApplication").GetBoolean().Should().BeTrue();
+        after.GetProperty("openApplications").EnumerateArray().Single().GetProperty("label").GetString().Should().Be("Application (school not chosen yet)");
+        Slot(after, "Passport").GetProperty("status").GetString().Should().Be("Uploaded");
+        var mine = (await (await candidate.GetAsync("/api/admissions/mine")).Read<JsonElement>()).EnumerateArray().Single();
+        mine.GetProperty("notChosenYet").GetBoolean().Should().BeTrue();
+        var move = await counsellor.PostAsJsonAsync($"/api/admissions/{started}/status", new { toStatus = "ReadyForReview", acknowledgeDocumentGaps = true });
+        move.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await move.Content.ReadAsStringAsync()).Should().Contain("Choose the institution and programme first");
+
+        // The first programme chosen fills it in: same application, the passport still on it.
+        var chosen = await NewApplicationAsync(counsellor, candidateId, ugProgramme);
+        chosen.Should().Be(started);
+        var detail = await (await counsellor.GetAsync($"/api/admissions/{chosen}")).Read<JsonElement>();
+        detail.GetProperty("summary").GetProperty("notChosenYet").GetBoolean().Should().BeFalse();
+        detail.GetProperty("summary").GetProperty("programmeName").GetString().Should().NotBeEmpty();
+        var onChecklist = (await (await counsellor.GetAsync($"/api/admissions/{chosen}/checklist")).Read<JsonElement>()).GetProperty("items").EnumerateArray()
+            .Single(i => i.GetProperty("slot").GetProperty("typeName").GetString() == "Passport").GetProperty("slot");
+        onChecklist.GetProperty("status").GetString().Should().Be("Uploaded");
+
+        // The next programme is a new application, with the passport linked automatically.
+        var another = await NewApplicationAsync(counsellor, candidateId, await NewProgrammeAsync(counsellor, institutionId, "Second", "Undergraduate"));
+        another.Should().NotBe(started);
+        var onAnother = (await (await counsellor.GetAsync($"/api/admissions/{another}/checklist")).Read<JsonElement>()).GetProperty("items").EnumerateArray()
+            .Single(i => i.GetProperty("slot").GetProperty("typeName").GetString() == "Passport").GetProperty("slot");
+        onAnother.GetProperty("status").GetString().Should().Be("Uploaded");
     }
 
-    private static object FormFor(string level) => new
+    [Fact]
+    public async Task A_shared_document_is_uploaded_once_and_counts_only_on_the_applications_it_is_linked_to()
     {
-        personal = new { firstName = "Lee", lastName = "Level" },
-        program = new { destinationCountry = "Canada", programLevel = level },
-    };
+        var (admin, counsellor, _, _, ugProgramme, pgProgramme) = await SetUpAsync();
+        var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
+        var candidateId = await CandidateIdAsync(candidate);
+        var passport = await TypeIdAsync(admin, "Passport");
+        var ug = await NewApplicationAsync(counsellor, candidateId, ugProgramme);
+        var pg = await NewApplicationAsync(counsellor, candidateId, pgProgramme);
 
-    private static string[] Names(JsonElement overview) => overview.GetProperty("slots").EnumerateArray().Where(s => s.GetProperty("required").GetBoolean()).Select(s => s.GetProperty("typeName").GetString()!).ToArray();
+        async Task<JsonElement> PassportOn(Guid app) => (await (await counsellor.GetAsync($"/api/admissions/{app}/checklist")).Read<JsonElement>())
+            .GetProperty("items").EnumerateArray().Single(i => i.GetProperty("slot").GetProperty("typeName").GetString() == "Passport").GetProperty("slot");
+
+        // Linked to the postgraduate application only, so it doesn't count for the undergraduate one, which offers to link it.
+        var id = (await (await UploadAsync(candidate, passport, Pdf("p"), applicationId: pg)).Read<JsonElement>()).GetProperty("id").GetGuid();
+        (await PassportOn(pg)).GetProperty("status").GetString().Should().Be("Uploaded");
+        var onUg = await PassportOn(ug);
+        onUg.GetProperty("status").GetString().Should().Be("Missing");
+        onUg.GetProperty("unlinkedDocumentId").GetGuid().Should().Be(id);
+
+        // Students can't change links; staff can.
+        (await candidate.PutAsync($"/api/documents/{id}/links/{ug}", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var linked = await (await counsellor.PutAsync($"/api/documents/{id}/links/{ug}", null)).Read<JsonElement>();
+        linked.GetProperty("linkedApplicationIds").EnumerateArray().Select(e => e.GetGuid()).Should().BeEquivalentTo([ug, pg]);
+        (await PassportOn(ug)).GetProperty("status").GetString().Should().Be("Uploaded");
+
+        // The student's own list shows the passport once, with the applications it goes with.
+        var mine = Slot(await OverviewAsync(candidate), "Passport");
+        mine.GetProperty("links").GetArrayLength().Should().Be(2);
+
+        (await counsellor.DeleteAsync($"/api/documents/{id}/links/{ug}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        var last = await counsellor.DeleteAsync($"/api/documents/{id}/links/{pg}");
+        last.StatusCode.Should().Be(HttpStatusCode.BadRequest, "a document must stay linked to at least one application");
+        (await last.Content.ReadAsStringAsync()).Should().Contain("at least one application");
+
+        // Another student's application can't be linked.
+        var (other, _, _, _) = await Flows.RegisterCandidateAsync(api);
+        var othersApp = await Flows.OpenApplicationAsync(admin, other);
+        (await counsellor.PutAsync($"/api/documents/{id}/links/{othersApp}", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await UploadAsync(candidate, passport, Pdf("p2"), applicationId: othersApp)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
 
     [Fact]
-    public async Task The_documents_a_candidate_is_asked_for_follow_the_level_chosen_on_their_form()
+    public async Task A_new_application_picks_up_the_documents_the_student_already_has()
     {
-        var admin = await Flows.AdminAsync(api);
+        var (admin, counsellor, _, institutionId, ugProgramme, _) = await SetUpAsync();
         var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
-        string[] basics = ["Passport", "Academic records", "Nichotan application form"];
+        var candidateId = await CandidateIdAsync(candidate);
+        var first = await NewApplicationAsync(counsellor, candidateId, ugProgramme);
+        var id = (await (await UploadAsync(candidate, await TypeIdAsync(admin, "Passport"), Pdf("p"))).Read<JsonElement>()).GetProperty("id").GetGuid();
 
-        Names(await OverviewAsync(candidate)).Should().BeEquivalentTo(basics, "no level chosen yet");
+        var second = await NewApplicationAsync(counsellor, candidateId, await NewProgrammeAsync(counsellor, institutionId, "Economics", "Undergraduate"));
 
-        await candidate.PutAsJsonAsync("/api/application-form", FormFor("Masters"));
-        var postgraduate = Names(await OverviewAsync(candidate));
-        postgraduate.Should().Contain(basics).And.Contain(["CV", "Academic reference", "Professional reference"]);
-        postgraduate.Should().NotContain("Statement of purpose", "that one belongs to a particular application, so it waits for one");
+        var detail = await (await counsellor.GetAsync($"/api/documents/{id}")).Read<JsonElement>();
+        detail.GetProperty("linkedApplicationIds").EnumerateArray().Select(e => e.GetGuid()).Should().BeEquivalentTo([first, second]);
+        var checklist = await (await counsellor.GetAsync($"/api/admissions/{second}/checklist")).Read<JsonElement>();
+        checklist.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("slot").GetProperty("typeName").GetString() == "Passport")
+            .GetProperty("slot").GetProperty("status").GetString().Should().Be("Uploaded", "nothing has to be uploaded twice");
+    }
 
-        await candidate.PutAsJsonAsync("/api/application-form", FormFor("Bachelors"));
-        Names(await OverviewAsync(candidate)).Should().BeEquivalentTo(basics, "undergraduates aren't asked for the postgraduate extras");
+    [Fact]
+    public async Task Staff_choose_which_applications_a_document_goes_with_and_need_one_to_exist()
+    {
+        var (admin, counsellor, _, institutionId, ugProgramme, _) = await SetUpAsync();
+        var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
+        var candidateId = await CandidateIdAsync(candidate);
+        var records = await TypeIdAsync(admin, "Academic records");
 
-        // An administrator can add something for high school applicants only.
-        var report = await (await admin.PostAsJsonAsync("/api/document-types", new { name = "School report " + Guid.NewGuid().ToString("N")[..6], scope = "Candidate", tracksExpiry = false })).Read<JsonElement>();
-        await admin.PostAsJsonAsync("/api/document-requirements", new { documentTypeId = report.GetProperty("id").GetGuid(), level = "HighSchool", isRequired = true });
+        async Task<HttpResponseMessage> Upload(params Guid[] linkTo)
+        {
+            var form = new MultipartFormDataContent { { new StringContent(records.ToString()), "DocumentTypeId" }, { new StringContent(candidateId.ToString()), "CandidateId" } };
+            foreach (var app in linkTo) form.Add(new StringContent(app.ToString()), "LinkTo");
+            form.Add(new ByteArrayContent(Pdf("r")), "File", "records.pdf");
+            return await counsellor.PostAsync("/api/documents", form);
+        }
 
-        await candidate.PutAsJsonAsync("/api/application-form", FormFor("HighSchool"));
-        Names(await OverviewAsync(candidate)).Should().Contain(report.GetProperty("name").GetString()!);
-        await candidate.PutAsJsonAsync("/api/application-form", FormFor("Diploma"));
-        Names(await OverviewAsync(candidate)).Should().NotContain(report.GetProperty("name").GetString()!);
+        // With no application, a staff upload starts one too; the first programme chosen fills it in.
+        var started = (await (await Upload()).Read<JsonElement>()).GetProperty("linkedApplicationIds").EnumerateArray().Single().GetGuid();
+        var a = await NewApplicationAsync(counsellor, candidateId, ugProgramme);
+        a.Should().Be(started);
+        records = await TypeIdAsync(admin, "Passport");
+        var b = await NewApplicationAsync(counsellor, candidateId, await NewProgrammeAsync(counsellor, institutionId, "Arts", "Undergraduate"));
+        var detail = await (await Upload(b)).Read<JsonElement>();
+        detail.GetProperty("linkedApplicationIds").EnumerateArray().Select(e => e.GetGuid()).Should().Equal(b);
+
+        var onA = (await (await counsellor.GetAsync($"/api/admissions/{a}/checklist")).Read<JsonElement>()).GetProperty("items").EnumerateArray()
+            .Single(i => i.GetProperty("slot").GetProperty("typeName").GetString() == "Passport").GetProperty("slot");
+        onA.GetProperty("status").GetString().Should().Be("Missing", "staff linked it to the other application only");
     }
 
     [Fact]
@@ -103,6 +191,7 @@ public class DocumentsTests(ApiFactory api)
         var admin = await Flows.AdminAsync(api);
         var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
         var passport = await TypeIdAsync(admin, "Passport");
+        var app = await Flows.OpenApplicationAsync(admin, candidate);
 
         var response = await UploadAsync(candidate, passport, Pdf("scan"), "My Passport.pdf", expiresOn: DateTime.UtcNow.AddYears(3).ToString("yyyy-MM-dd"));
         var detail = await response.Read<JsonElement>();
@@ -113,6 +202,7 @@ public class DocumentsTests(ApiFactory api)
         slot.GetProperty("status").GetString().Should().Be("Uploaded");
         slot.GetProperty("fileName").GetString().Should().Be("My Passport.pdf");
         slot.GetProperty("expiresOn").GetString().Should().NotBeNull();
+        slot.GetProperty("links").EnumerateArray().Single().GetProperty("applicationId").GetGuid().Should().Be(app, "left to itself, it goes with the open application that asks for it");
 
         var id = detail.GetProperty("id").GetGuid();
         var file = await candidate.GetAsync($"/api/documents/{id}/file");
@@ -128,6 +218,7 @@ public class DocumentsTests(ApiFactory api)
         var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
         var passport = await TypeIdAsync(admin, "Passport");
         var records = await TypeIdAsync(admin, "Academic records");
+        await Flows.OpenApplicationAsync(admin, candidate);
 
         (await UploadAsync(candidate, passport, Encoding.ASCII.GetBytes("just text, not a pdf at all"), "fake.pdf")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await UploadAsync(candidate, passport, Pdf(), "program.exe")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -146,6 +237,7 @@ public class DocumentsTests(ApiFactory api)
         var (admin, _, reviewer, _, _, _) = await SetUpAsync();
         var (candidate, _, email, _) = await Flows.RegisterCandidateAsync(api);
         var passport = await TypeIdAsync(admin, "Passport");
+        await Flows.OpenApplicationAsync(admin, candidate);
         var id = (await (await UploadAsync(candidate, passport, Pdf("v1"))).Read<JsonElement>()).GetProperty("id").GetGuid();
 
         (await candidate.PostAsJsonAsync($"/api/documents/{id}/review", new { decision = "Accepted" })).StatusCode.Should().Be(HttpStatusCode.Forbidden, "candidates can't review");
@@ -181,6 +273,7 @@ public class DocumentsTests(ApiFactory api)
         var (other, _, _, _) = await Flows.RegisterCandidateAsync(api);
         var candidateId = await CandidateIdAsync(candidate);
         var records = await TypeIdAsync(admin, "Academic records");
+        await Flows.OpenApplicationAsync(counsellor, candidate);
 
         (await UploadAsync(counsellor, records, Pdf("c"))).StatusCode.Should().Be(HttpStatusCode.BadRequest, "staff must say which candidate");
         var detail = await (await UploadAsync(counsellor, records, Pdf("c"), candidateId: candidateId)).Read<JsonElement>();
@@ -224,9 +317,7 @@ public class DocumentsTests(ApiFactory api)
         (await UploadAsync(candidate, purpose, Pdf("sop"), "sop.pdf")).StatusCode.Should().Be(HttpStatusCode.BadRequest, "it needs to say which application");
         (await UploadAsync(candidate, purpose, Pdf("sop"), "sop.pdf", applicationId: ug)).StatusCode.Should().Be(HttpStatusCode.BadRequest, "not on the undergraduate checklist");
         (await UploadAsync(candidate, purpose, Pdf("sop"), "sop.pdf", applicationId: pg)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await UploadAsync(candidate, await TypeIdAsync(admin, "Passport"), Pdf("p"), applicationId: pg)).StatusCode.Should().Be(HttpStatusCode.BadRequest, "a shared document isn't tied to an application");
-
-        // The same passport counts on both checklists.
+        // With no application named, the same passport goes with both and counts on both checklists.
         (await UploadAsync(candidate, await TypeIdAsync(admin, "Passport"), Pdf("p"))).StatusCode.Should().Be(HttpStatusCode.OK);
         foreach (var app in new[] { ug, pg })
         {

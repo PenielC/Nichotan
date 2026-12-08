@@ -158,11 +158,12 @@ public class ApplicationForm : Entity
 
     private ApplicationForm() { }
 
-    public ApplicationForm(Guid candidateId, ApplicationFormData initial)
+    public ApplicationForm(Guid candidateId, ApplicationFormData initial, bool byStaff = false)
     {
         CandidateId = candidateId;
         Status = FormStatus.Draft;
         DataJson = FormJson.Serialize(initial);
+        DraftSavedByStaff = byStaff;
     }
 
     public Guid CandidateId { get; private set; }
@@ -175,6 +176,10 @@ public class ApplicationForm : Entity
     public int CurrentVersion { get; private set; }
 
     public DateTime? SubmittedAtUtc { get; private set; }
+
+    /// <summary>The working copy was last saved by staff on the student's behalf, not by the student (BR-4.23).</summary>
+    public bool DraftSavedByStaff { get; private set; }
+
     public string? ReopenReason { get; private set; }
     public DateTime? ReopenedAtUtc { get; private set; }
     public Guid? ReopenedByUserId { get; private set; }
@@ -183,10 +188,11 @@ public class ApplicationForm : Entity
 
     public bool IsEditable => Status is FormStatus.Draft or FormStatus.Reopened;
 
-    public void SaveDraft(ApplicationFormData data)
+    public void SaveDraft(ApplicationFormData data, bool byStaff = false)
     {
         if (!IsEditable) throw new DomainException("This form has been submitted and can't be changed. Ask your counsellor if something needs correcting.");
         DataJson = FormJson.Serialize(data);
+        DraftSavedByStaff = byStaff;
     }
 
     /// <summary>

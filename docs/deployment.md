@@ -19,7 +19,7 @@ RG=nichotan-prod
 
 ```bash
 for p in Microsoft.App Microsoft.ContainerRegistry Microsoft.DBforPostgreSQL Microsoft.Communication \
-         Microsoft.Storage Microsoft.OperationalInsights Microsoft.ManagedIdentity; do az provider register --namespace $p; done
+         Microsoft.Storage Microsoft.OperationalInsights Microsoft.ManagedIdentity Microsoft.CognitiveServices; do az provider register --namespace $p; done
 ```
 
 ### 3. Create the resource group
@@ -133,6 +133,31 @@ To send through mailboxes at your domain host:
 | Variable `SMTP_INFO_USERNAME` / Secret `SMTP_INFO_PASSWORD` | only if the Info mailbox has its own login. Leave both empty if the host lets the Automated login send as `info@`. Give both or neither: a half-given pair is ignored |
 
 Check the host allows **sending as** the Info address with whichever login you use; some hosts reject a `From` that differs from the login. The admin **Messages** page shows, for every email, whether it went from the automated or the info address, so a misbehaving mailbox is easy to spot. With Azure Communication Services instead, add `info@` as a MailFrom address on the verified domain and set `EMAIL_INFO_FROM_ADDRESS` and `EMAIL_REPLY_TO`.
+
+## Reading scanned paper forms
+
+The deployment creates an Azure Document Intelligence resource and gives the API's managed identity the *Cognitive Services User* role on it (no keys: key sign-in is turned off on the resource). The API gets its address as `DocumentReading__Endpoint`, and the paper form page then shows **Read the scan** (BR-4.22). It is charged per page read, with no fixed monthly fee.
+
+- **Region.** Scans are sent to the resource's region: the resource group's, unless you pass `documentReadingLocation`. Pick one that suits your data-residency position; not every region offers the service.
+- **Turning it off.** Pass `deployDocumentReading=false`. The page then works as plain manual entry.
+- **The model.** It starts with Azure's general `prebuilt-layout` model, which reads the form's printed labels, ticked boxes and school tables. Handwriting is read less reliably than print, and staff check every field either way. If it misreads too much, a custom model can be trained on scanned Nichotan forms in Document Intelligence Studio: name each field after its form path (e.g. `personal.firstName`, `academic.highSchools.0.name`) and each checkbox `path=Option` (e.g. `personal.gender=Female`), then set `DocumentReading__ModelId` to the model's id.
+
+**Trying it from a local API.** After a deployment, give your own Azure account the role, sign in, and point the local API at the resource:
+
+```bash
+DI=$(az cognitiveservices account list -g $RG --query "[?kind=='FormRecognizer'] | [0].id" -o tsv)
+az role assignment create --role "Cognitive Services User" --scope "$DI"   --assignee-object-id "$(az ad signed-in-user show --query id -o tsv)" --assignee-principal-type User
+az login   # the local API signs in as you
+export DocumentReading__Endpoint=$(az resource show --ids "$DI" --query properties.endpoint -o tsv)
+```
+
+(Or pass `documentReadingDeveloperPrincipalId` to the Bicep deployment to have it create the same assignment.)
+
+Role assignments can take a few minutes to apply. Only read test scans, or real ones the student has agreed to, and never commit them.
+
+**How the API signs in to Azure.** Inside Azure (where Container Apps sets `IDENTITY_ENDPOINT`) it uses its managed identity. Anywhere else it skips managed identity and falls through to your `az login`, so a local API doesn't stall on an Azure-only sign-in check. Blob storage signs in the same way.
+
+**Production status (2026-12-08).** The resource `nichotan-docread-sqh4covlvpsyy` was created ahead of time in `nichotan-prod` (South Africa North) with the same name and settings the Bicep uses, so the next deployment adopts it rather than making a second one. The production API is given its role, and its `DocumentReading__Endpoint`, by that next deployment; until then **Read the scan** doesn't show in production. Don't create the API's role assignment by hand: the deployment would then fail with a conflict.
 
 ## Running it day to day
 

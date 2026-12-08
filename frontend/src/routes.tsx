@@ -6,7 +6,7 @@ import { caseWorkerRoles, reportRoles } from '@/lib/auth'
 import Security from '@/pages/account/Security'
 import Login from '@/pages/auth/Login'
 import Register from '@/pages/auth/Register'
-import { AcceptInvitation, ForgotPassword, ResetPassword, VerifyEmail } from '@/pages/auth/TokenPages'
+import { AcceptInvitation, ForgotPassword, ResetPassword, StudentWelcome, VerifyEmail } from '@/pages/auth/TokenPages'
 import Landing from '@/pages/Landing'
 import Application from '@/pages/portal/Application'
 import Applications from '@/pages/portal/Applications'
@@ -28,6 +28,7 @@ import { EventsPage } from '@/pages/staff/Events'
 import { TrackerPage } from '@/pages/staff/Tracker'
 import { ReviewQueue } from '@/pages/staff/Documents'
 import Messages from '@/pages/staff/Messages'
+import PaperForm from '@/pages/staff/PaperForm'
 import Team from '@/pages/staff/Team'
 
 export const router = createBrowserRouter([
@@ -44,6 +45,7 @@ export const router = createBrowserRouter([
   { path: '/verify-email', element: <VerifyEmail /> },
   { path: '/reset-password', element: <ResetPassword /> },
   { path: '/accept-invitation', element: <AcceptInvitation /> },
+  { path: '/welcome', element: <StudentWelcome /> },
   {
     element: <RequireSignIn />,
     children: [
@@ -78,6 +80,7 @@ export const router = createBrowserRouter([
               { path: 'tasks', element: <Tasks /> },
               { path: 'candidates', element: <CandidateList /> },
               { path: 'candidates/:id', element: <CandidateDetail /> },
+              { path: 'candidates/:id/paper-form', element: <PaperForm /> },
               { path: 'applications', element: <ApplicationList /> },
               { path: 'admissions', element: <AdmissionList /> },
               { path: 'admissions/:id', element: <AdmissionPage /> },

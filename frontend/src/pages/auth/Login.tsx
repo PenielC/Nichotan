@@ -58,11 +58,7 @@ function PasswordStep({ onSession, onChallenge, notice }: { onSession: (s: Sessi
   })
 
   return (
-    <AuthLayout
-      title="Welcome back"
-      subtitle="Sign in to your account"
-      footer={<>Your journey to study abroad starts here.</>}
-    >
+    <AuthLayout title="Welcome back" subtitle="Sign in to your account" footer={<>Your journey to study abroad starts here.</>}>
       {notice && notices[notice] && <p className="mb-5 rounded-lg bg-accent px-3 py-2.5 text-sm text-accent-foreground">{notices[notice]}</p>}
       <form onSubmit={submit} noValidate className="grid gap-4">
         <FormError message={formError} />

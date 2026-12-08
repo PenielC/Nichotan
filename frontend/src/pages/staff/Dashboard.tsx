@@ -12,7 +12,7 @@ import { get, query, type CandidateSummary, type Paged, type StaffMember } from 
 import { caseWorkerRoles, hasAnyRole, useAuth } from '@/lib/auth'
 import { ViewedBadge } from '@/pages/staff/Enquiries'
 import { enquirySourceLabel, qualificationLabel, type EnquirySummary } from '@/lib/enquiries'
-import { intakeText, type AdmissionStats, type AdmissionSummary, type PalFollowUp } from '@/lib/admissions'
+import { intakeText, notChosenLabel, type AdmissionStats, type AdmissionSummary, type PalFollowUp } from '@/lib/admissions'
 import { formatDate } from '@/lib/format'
 import type { StaffTask, TaskSummary } from '@/lib/tasks'
 import { visaStatusLabel, type BiometricsFollowUp, type VisaStats } from '@/lib/visa'
@@ -32,11 +32,26 @@ export default function Dashboard() {
   const enquiries = useQuery({ queryKey: ['enquiries', 'summary'], queryFn: () => get<EnquirySummary>('/api/enquiries/summary'), enabled: caseWorker, refetchInterval: 60_000 })
   const admissions = useQuery({ queryKey: ['admissions', 'stats'], queryFn: () => get<AdmissionStats>('/api/admissions/stats'), enabled: caseWorker, refetchInterval: 60_000 })
   const visa = useQuery({ queryKey: ['visa', 'stats'], queryFn: () => get<VisaStats>('/api/visa-cases/stats'), enabled: caseWorker, refetchInterval: 60_000 })
-  const biometrics = useQuery({ queryKey: ['visa', 'biometrics-follow-ups'], queryFn: () => get<BiometricsFollowUp[]>('/api/visa-cases/biometrics-follow-ups'), enabled: caseWorker, refetchInterval: 60_000 })
+  const biometrics = useQuery({
+    queryKey: ['visa', 'biometrics-follow-ups'],
+    queryFn: () => get<BiometricsFollowUp[]>('/api/visa-cases/biometrics-follow-ups'),
+    enabled: caseWorker,
+    refetchInterval: 60_000,
+  })
   const taskSummary = useQuery({ queryKey: ['tasks', 'summary'], queryFn: () => get<TaskSummary>('/api/tasks/summary'), enabled: caseWorker, refetchInterval: 60_000 })
-  const myTasks = useQuery({ queryKey: ['tasks', 'list', 'mine', 'Open', 'dashboard'], queryFn: () => get<Paged<StaffTask>>(`/api/tasks${query({ mine: 'true', status: 'Open', pageSize: 5 })}`), enabled: caseWorker, refetchInterval: 60_000 })
+  const myTasks = useQuery({
+    queryKey: ['tasks', 'list', 'mine', 'Open', 'dashboard'],
+    queryFn: () => get<Paged<StaffTask>>(`/api/tasks${query({ mine: 'true', status: 'Open', pageSize: 5 })}`),
+    enabled: caseWorker,
+    refetchInterval: 60_000,
+  })
   const palFollowUps = useQuery({ queryKey: ['admissions', 'pal-follow-ups'], queryFn: () => get<PalFollowUp[]>('/api/admissions/pal-follow-ups'), enabled: caseWorker, refetchInterval: 60_000 })
-  const toReview = useQuery({ queryKey: ['admissions', 'list', 'review'], queryFn: () => get<Paged<AdmissionSummary>>(`/api/admissions${query({ status: 'ReadyForReview', pageSize: 5 })}`), enabled: caseWorker, refetchInterval: 60_000 })
+  const toReview = useQuery({
+    queryKey: ['admissions', 'list', 'review'],
+    queryFn: () => get<Paged<AdmissionSummary>>(`/api/admissions${query({ status: 'ReadyForReview', pageSize: 5 })}`),
+    enabled: caseWorker,
+    refetchInterval: 60_000,
+  })
   const staff = useQuery({ queryKey: ['staff'], queryFn: () => get<StaffMember[]>('/api/staff'), enabled: admin })
 
   if (!session) return null
@@ -48,16 +63,7 @@ export default function Dashboard() {
       {caseWorker && <BriefingCard />}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {caseWorker && (
-          <Stat
-            icon={GraduationCap}
-            label="Admissions"
-            value={admissions.data?.active}
-            loading={admissions.isLoading}
-            hint="Open applications"
-            to="/staff/admissions"
-          />
-        )}
+        {caseWorker && <Stat icon={GraduationCap} label="Admissions" value={admissions.data?.active} loading={admissions.isLoading} hint="Open applications" to="/staff/admissions" />}
         {caseWorker && <Stat icon={Award} label="Offers issued" value={admissions.data?.offersIssued} loading={admissions.isLoading} hint="Applications that have received an offer" />}
         {caseWorker && <Stat icon={MailCheck} label="Acceptance letters" value={admissions.data?.acceptances} loading={admissions.isLoading} hint="Formal acceptance letters received" />}
         {caseWorker && <Stat icon={FileCheck2} label="Visa applications in process" value={visa.data?.inProcess} loading={visa.isLoading} hint="Submitted and not yet decided" to="/staff/visa" />}
@@ -94,7 +100,9 @@ export default function Dashboard() {
                         <span className="font-medium text-ink">{t.title}</span>
                         {t.candidateName && <span className="block text-xs text-muted-foreground">{t.candidateName}</span>}
                       </span>
-                      <span className={t.overdue ? 'text-xs font-semibold text-destructive' : 'text-xs text-muted-foreground'}>{t.dueOn ? `${t.overdue ? 'Overdue · ' : 'Due '}${formatDate(t.dueOn)}` : 'No due day'}</span>
+                      <span className={t.overdue ? 'text-xs font-semibold text-destructive' : 'text-xs text-muted-foreground'}>
+                        {t.dueOn ? `${t.overdue ? 'Overdue · ' : 'Due '}${formatDate(t.dueOn)}` : 'No due day'}
+                      </span>
                     </Link>
                   </li>
                 ))}
@@ -189,7 +197,7 @@ export default function Dashboard() {
                       <span className="min-w-0 text-sm">
                         <span className="font-medium text-ink">{a.candidateName}</span>
                         <span className="block text-xs text-muted-foreground">
-                          {a.institutionName} · {a.programmeName} · {intakeText(a.intakeTerm, a.intakeYear)}
+                          {a.notChosenYet ? notChosenLabel : `${a.institutionName} · ${a.programmeName} · ${intakeText(a.intakeTerm, a.intakeYear)}`}
                         </span>
                       </span>
                       <span className="text-xs text-muted-foreground">Sent {formatDate(a.statusChangedAtUtc)}</span>
@@ -228,7 +236,8 @@ export default function Dashboard() {
                       <span className="min-w-0 text-sm">
                         <span className="font-medium text-ink">{q.name}</span>
                         <span className="block text-xs text-muted-foreground">
-                          {q.source === 'WebsiteContactForm' ? enquirySourceLabel[q.source] : `${q.preferredProgramme ?? 'Wants guidance'} · ${qualificationLabel(q.highestQualification)}`} · {formatDate(q.createdAtUtc)}
+                          {q.source === 'WebsiteContactForm' ? enquirySourceLabel[q.source] : `${q.preferredProgramme ?? 'Wants guidance'} · ${qualificationLabel(q.highestQualification)}`} ·{' '}
+                          {formatDate(q.createdAtUtc)}
                         </span>
                       </span>
                       <ViewedBadge enquiry={q} />
@@ -334,5 +343,15 @@ function Stat({ icon: Icon, label, value, loading, hint, to }: { icon: typeof Us
       </div>
     </CardContent>
   )
-  return <Card className={to ? 'transition-colors hover:bg-accent/30' : undefined}>{to ? <Link to={to} className="block rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">{body}</Link> : body}</Card>
+  return (
+    <Card className={to ? 'transition-colors hover:bg-accent/30' : undefined}>
+      {to ? (
+        <Link to={to} className="block rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+          {body}
+        </Link>
+      ) : (
+        body
+      )}
+    </Card>
+  )
 }

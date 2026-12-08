@@ -15,7 +15,11 @@ export function Field({ label, error, hint, required, className, id, ...props }:
     <div className={cn('grid gap-1.5', className)}>
       <Label htmlFor={inputId}>
         {label}
-        {required && <span className="text-destructive" aria-hidden>*</span>}
+        {required && (
+          <span className="text-destructive" aria-hidden>
+            *
+          </span>
+        )}
       </Label>
       <Input id={inputId} aria-invalid={error ? true : undefined} aria-describedby={error ? `${inputId}-error` : undefined} className="h-10 bg-card" {...props} />
       {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
@@ -28,17 +32,21 @@ export function Field({ label, error, hint, required, className, id, ...props }:
   )
 }
 
-type SelectFieldProps = ComponentProps<'select'> & { label: string; error?: string; required?: boolean; options: { value: string; label: string }[]; placeholder?: string }
+type SelectFieldProps = ComponentProps<'select'> & { label: string; error?: string; hint?: ReactNode; required?: boolean; options: { value: string; label: string }[]; placeholder?: string }
 
 /** A labelled drop-down list (the browser's own, so it works well on phones). */
-export function SelectField({ label, error, required, options, placeholder = 'Select…', className, id, ...props }: SelectFieldProps) {
+export function SelectField({ label, error, hint, required, options, placeholder = 'Select…', className, id, ...props }: SelectFieldProps) {
   const generated = useId()
   const selectId = id ?? generated
   return (
     <div className={cn('grid gap-1.5', className)}>
       <Label htmlFor={selectId}>
         {label}
-        {required && <span className="text-destructive" aria-hidden>*</span>}
+        {required && (
+          <span className="text-destructive" aria-hidden>
+            *
+          </span>
+        )}
       </Label>
       <select
         id={selectId}
@@ -54,6 +62,7 @@ export function SelectField({ label, error, required, options, placeholder = 'Se
           </option>
         ))}
       </select>
+      {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
       {error && (
         <p id={`${selectId}-error`} className="text-xs text-destructive">
           {error}

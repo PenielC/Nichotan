@@ -1,14 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { applicantLevelOf, normaliseServerErrors, stepOf, toFormState, toRequest, validateApplication, type ApplicationFormData, type ServerFormData } from './application'
+import { applicantLevelOf, mergeScan, normaliseServerErrors, stepOf, toFormState, toRequest, validateApplication, type ApplicationFormData, type ServerFormData } from './application'
 
-const empty = (): ApplicationFormData =>
-  toFormState({ personal: {}, contact: {}, program: {}, academic: {} } as unknown as ServerFormData)
+const empty = (): ApplicationFormData => toFormState({ personal: {}, contact: {}, program: {}, academic: {} } as unknown as ServerFormData)
 
 /** A form that passes every check, for an undergraduate. */
 const complete = (): ApplicationFormData => {
   const d = empty()
   d.personal = { firstName: 'Tanaka', middleNames: '', lastName: 'Moyo', gender: 'Female', birthDate: '2004-05-17', citizenshipCountry: 'Zimbabwe' }
-  d.contact = { homeAddress: '1 Test Road', city: 'Harare', country: 'Zimbabwe', email: 'a@b.co', phone: '+263770000000', alternativePhone: '', nextOfKinName: 'Rudo', nextOfKinEmail: 'r@b.co', nextOfKinPhone: '' }
+  d.contact = {
+    homeAddress: '1 Test Road',
+    city: 'Harare',
+    country: 'Zimbabwe',
+    email: 'a@b.co',
+    phone: '+263770000000',
+    alternativePhone: '',
+    nextOfKinName: 'Rudo',
+    nextOfKinEmail: 'r@b.co',
+    nextOfKinPhone: '',
+  }
   d.program = { destinationCountry: 'Canada', programLevel: 'Bachelors', startYear: '2030', startTerm: 'Fall', institutions: ['UofT', '', '', '', ''], programChoices: ['CS', ''] }
   d.academic.highSchools[0] = { name: 'Harare High', provinceCountry: 'Harare, Zimbabwe', started: '2016-01', completed: '2021-11', grade: 'TwelveOrEquivalent' }
   return d
@@ -82,5 +91,40 @@ describe('server errors', () => {
     expect(stepOf('academic.highschools.1.name')).toBe('academic')
     expect(stepOf('contact.email')).toBe('personal')
     expect(stepOf('program.startyear')).toBe('program')
+  })
+})
+
+describe('mergeScan', () => {
+  const scanned = {
+    data: {
+      personal: { firstName: 'Farai', lastName: 'Scanned', gender: 'Male' },
+      contact: {},
+      program: { institutions: ['First College'], programChoices: [] },
+      academic: { highSchools: [{ name: 'Example High', started: '2019-01' }], postSecondary: [] },
+    } as unknown as ServerFormData,
+    answers: [
+      { path: 'personal.firstname', confidence: 0.99 },
+      { path: 'personal.lastname', confidence: 0.99 },
+      { path: 'personal.gender', confidence: 0.5 },
+      { path: 'program.institutions.0', confidence: null },
+      { path: 'academic.highschools.0.name', confidence: null },
+      { path: 'academic.highschools.0.started', confidence: null },
+      { path: 'academic.highschools.7.name', confidence: null },
+    ],
+  }
+
+  it('fills only empty fields and notes each one', () => {
+    const current = empty()
+    current.personal.lastName = 'Typed'
+    const { data, notes } = mergeScan(current, scanned)
+
+    expect(data.personal.firstName).toBe('Farai')
+    expect(data.personal.lastName).toBe('Typed')
+    expect(data.personal.gender).toBe('Male')
+    expect(data.program.institutions).toEqual(['First College', '', '', '', ''])
+    expect(data.academic.highSchools[0]).toMatchObject({ name: 'Example High', started: '2019-01' })
+    expect(Object.keys(notes).sort()).toEqual(['academic.highschools.0.name', 'academic.highschools.0.started', 'personal.firstname', 'personal.gender', 'program.institutions.0'])
+    expect(notes['personal.gender']).toMatch(/unclear/)
+    expect(current.personal.firstName).toBe('')
   })
 })

@@ -35,6 +35,7 @@ public class MultiFileTests(ApiFactory api)
         var (reviewer, _, _, _) = await Flows.NewStaffAsync(api, admin, "AdmissionsCounsellor");
         var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
         var records = await TypeIdAsync(admin, "Academic records");
+        await Flows.OpenApplicationAsync(admin, candidate);
 
         (await RecordsSlotAsync(candidate)).GetProperty("allowsMultipleFiles").GetBoolean().Should().BeTrue();
         var first = await (await UploadAsync(candidate, records, "grade 11", "grade-11.pdf")).Read<JsonElement>();
@@ -68,6 +69,7 @@ public class MultiFileTests(ApiFactory api)
         var admin = await Flows.AdminAsync(api);
         var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
         var records = await TypeIdAsync(admin, "Academic records");
+        await Flows.OpenApplicationAsync(admin, candidate);
         var id = (await (await UploadAsync(candidate, records, "one", "one.pdf")).Read<JsonElement>()).GetProperty("id").GetGuid();
         await UploadAsync(candidate, records, "two", "two.pdf");
 
@@ -99,6 +101,7 @@ public class MultiFileTests(ApiFactory api)
         var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
         var (other, _, _, _) = await Flows.RegisterCandidateAsync(api);
         var records = await TypeIdAsync(admin, "Academic records");
+        await Flows.OpenApplicationAsync(admin, candidate);
         var passport = await TypeIdAsync(admin, "Passport");
 
         Guid id = default;
@@ -145,6 +148,7 @@ public class MultiFileTests(ApiFactory api)
         var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
         var me = await (await candidate.GetAsync("/api/candidates/me")).Read<ProfileDto>();
         var records = await TypeIdAsync(admin, "Academic records");
+        await Flows.OpenApplicationAsync(admin, candidate);
         const string subject = "A student has sent a document again";
 
         var before = api.Emails.Sent.Count(m => m.Subject == subject);

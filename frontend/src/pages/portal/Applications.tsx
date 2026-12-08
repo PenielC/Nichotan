@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError, get, post } from '@/lib/api'
-import { candidateStatusLabel, dayText, intakeText, type MyAdmission } from '@/lib/admissions'
+import { candidateStatusLabel, dayText, intakeText, notChosenLabel, schoolName, type MyAdmission } from '@/lib/admissions'
 import { UploadDialog } from '@/components/document-parts'
 import { download } from '@/lib/api'
 import { MyPreDeparture } from '@/components/my-pre-departure'
@@ -43,7 +43,8 @@ export default function Applications() {
         <div>
           <h1 className="text-2xl font-bold text-ink">My applications</h1>
           <p className="mt-1 max-w-2xl text-muted-foreground">
-            Your applications start with your application form: choose your country, program and start date there. Your counsellor then adds your applications here. When one is ready, send it to them and they apply on the school’s website for you.
+            Your applications start with your application form: choose your country, program and start date there. Your counsellor then adds your applications here. When one is ready, send it to them
+            and they apply on the school’s website for you.
           </p>
         </div>
         <Button asChild>
@@ -62,7 +63,9 @@ export default function Applications() {
         <Card>
           <CardContent className="py-10 text-center">
             <p className="font-medium text-ink">You don’t have any applications yet</p>
-            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">Fill in and sign your application form first. It holds the country, program and start date you want. Your counsellor then chooses schools with you and adds your applications here.</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+              Fill in and sign your application form first. It holds the country, program and start date you want. Your counsellor then chooses schools with you and adds your applications here.
+            </p>
             <Button asChild className="mt-4">
               <Link to="/portal/application">Go to my form</Link>
             </Button>
@@ -73,9 +76,11 @@ export default function Applications() {
           <Card key={a.id} className={a.status === 'Withdrawn' || a.status === 'Closed' ? 'opacity-70' : undefined}>
             <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <CardTitle className="text-lg text-ink">{a.institutionName}</CardTitle>
+                <CardTitle className="text-lg text-ink">{schoolName(a)}</CardTitle>
                 <CardDescription>
-                  {a.programmeName} · {a.country} · {intakeText(a.intakeTerm, a.intakeYear)}
+                  {a.notChosenYet
+                    ? 'Started with your documents. Your counsellor will choose the school and programme with you.'
+                    : `${a.programmeName} · ${a.country} · ${intakeText(a.intakeTerm, a.intakeYear)}`}
                 </CardDescription>
               </div>
               <AdmissionStatusBadge status={a.status} label={candidateStatusLabel[a.status]} />
@@ -141,7 +146,8 @@ function WithdrawDialog({ application, onClose, onDone }: { application: MyAdmis
         <DialogHeader>
           <DialogTitle>Withdraw this application?</DialogTitle>
           <DialogDescription>
-            {application.institutionName}, {application.programmeName} ({intakeText(application.intakeTerm, application.intakeYear)}). You can ask your counsellor to add it again later.
+            {application.notChosenYet ? notChosenLabel : `${application.institutionName}, ${application.programmeName} (${intakeText(application.intakeTerm, application.intakeYear)})`}. You can ask
+            your counsellor to add it again later.
           </DialogDescription>
         </DialogHeader>
         <FormError message={withdraw.error ? message(withdraw.error) : null} />
@@ -176,7 +182,11 @@ function Progress({ application: a, onUploadOffer }: { application: MyAdmission;
           <p className="font-semibold text-ink">{a.offerLetter ? 'Your offer letter' : 'Heard back from the school?'}</p>
           {!a.offerLetter && <p className="text-muted-foreground">If the school has sent you an offer, upload the letter here so your counsellor can record it.</p>}
           {a.offerLetter && (
-            <button type="button" className="inline-flex items-center gap-1 justify-self-start text-primary hover:underline" onClick={() => void save(a.offerLetter!.documentId, a.offerLetter!.fileName)}>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 justify-self-start text-primary hover:underline"
+              onClick={() => void save(a.offerLetter!.documentId, a.offerLetter!.fileName)}
+            >
               <Download className="size-3.5" /> {a.offerLetter.fileName}
             </button>
           )}
@@ -197,7 +207,11 @@ function Progress({ application: a, onUploadOffer }: { application: MyAdmission;
       {a.acceptance && (
         <div className="grid gap-1">
           <p className="font-semibold text-ink">Formal acceptance received on {dayText(a.acceptance.receivedOn)}</p>
-          {a.acceptance.palNumber && <p className="text-muted-foreground">Your PAL number: <span className="font-medium text-ink">{a.acceptance.palNumber}</span></p>}
+          {a.acceptance.palNumber && (
+            <p className="text-muted-foreground">
+              Your PAL number: <span className="font-medium text-ink">{a.acceptance.palNumber}</span>
+            </p>
+          )}
           <div className="flex flex-wrap gap-3">
             {a.acceptance.letterDocumentId && (
               <button type="button" className="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => void save(a.acceptance!.letterDocumentId!, 'acceptance-letter')}>
@@ -220,7 +234,15 @@ function OfferLetterDialog({ application, onClose, onDone }: { application: MyAd
   if (!application.offerLetterTypeId) return null
   return (
     <UploadDialog
-      slot={{ documentTypeId: application.offerLetterTypeId, typeName: 'offer letter', description: 'The letter the school sent you.', applicationId: application.id, applicationLabel: application.institutionName, tracksExpiry: false, version: application.offerLetter ? 1 : 0 }}
+      slot={{
+        documentTypeId: application.offerLetterTypeId,
+        typeName: 'offer letter',
+        description: 'The letter the school sent you.',
+        applicationId: application.id,
+        applicationLabel: application.institutionName,
+        tracksExpiry: false,
+        version: application.offerLetter ? 1 : 0,
+      }}
       onClose={onClose}
       onDone={onDone}
     />

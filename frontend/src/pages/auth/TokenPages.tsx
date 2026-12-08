@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Field, FormError, PasswordField } from '@/components/form'
 import { applyServerErrors, passwordRule } from '@/lib/form-errors'
 import { AuthLayout } from '@/layouts/AuthLayout'
-import { ApiError, post, refreshSession } from '@/lib/api'
-import { useAuth } from '@/lib/auth'
+import { ApiError, post, refreshSession, type Session } from '@/lib/api'
+import { homePath, useAuth } from '@/lib/auth'
 import { email, newPassword } from '@/lib/schemas'
 
 function BackToSignIn() {
@@ -53,7 +53,18 @@ export function VerifyEmail() {
   }, [token])
 
   return (
-    <AuthLayout title="Confirm your email" footer={state.status === 'signedIn' ? <Link to="/" className="font-medium text-primary hover:underline">Continue</Link> : <BackToSignIn />}>
+    <AuthLayout
+      title="Confirm your email"
+      footer={
+        state.status === 'signedIn' ? (
+          <Link to="/" className="font-medium text-primary hover:underline">
+            Continue
+          </Link>
+        ) : (
+          <BackToSignIn />
+        )
+      }
+    >
       {result ? (
         <Outcome ok={result.ok}>
           {result.message}
@@ -167,16 +178,99 @@ export function ResetPassword() {
   )
 }
 
+/** A walk-in student, whose account staff created, chooses their password (BR-3.9). */
+/** A student whose account staff created opens the emailed link and is signed straight in (BR-3.9). */
+export function StudentWelcome() {
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const { begin } = useAuth()
+  const token = params.get('token') ?? ''
+  const [result, setResult] = useState<{ ok: true; session: Session; hasPassword: boolean } | { ok: false; message: string } | null>(null)
+  const sent = useRef(false)
+
+  useEffect(() => {
+    // The link works once, so it is used once even when React runs effects twice in development.
+    if (sent.current || !token) return
+    sent.current = true
+    post<{ session: Session; hasPassword: boolean }>('/api/auth/sign-in-link', { token })
+      .then(({ session, hasPassword }) => {
+        begin(session)
+        if (hasPassword) navigate(homePath(session), { replace: true })
+        else setResult({ ok: true, session, hasPassword })
+      })
+      .catch((error: unknown) => setResult({ ok: false, message: error instanceof ApiError ? error.message : 'We couldn’t reach Nichotan. Please try again.' }))
+  }, [token, begin, navigate])
+
+  if (!token)
+    return (
+      <AuthLayout title="Welcome to Nicho Tan" footer={<BackToSignIn />}>
+        <Outcome ok={false}>This link is incomplete. Open it again from your email, or ask your counsellor for a new one.</Outcome>
+      </AuthLayout>
+    )
+
+  if (result?.ok)
+    return (
+      <AuthLayout title="You’re signed in" subtitle="Choose a password too, so you can sign in next time without a link from your counsellor.">
+        <ChooseFirstPassword onDone={() => navigate(homePath(result.session), { replace: true })} />
+      </AuthLayout>
+    )
+
+  return (
+    <AuthLayout title="Welcome to Nicho Tan" footer={result ? <BackToSignIn /> : undefined}>
+      {result ? (
+        <Outcome ok={false}>
+          {result.message}
+          <p className="mt-2">If the link has expired, ask your counsellor to send a new one.</p>
+        </Outcome>
+      ) : (
+        <div className="flex justify-center py-6">
+          <Loader2 className="size-8 animate-spin text-muted-foreground" aria-label="Signing you in" />
+        </div>
+      )}
+    </AuthLayout>
+  )
+}
+
+function ChooseFirstPassword({ onDone }: { onDone: () => void }) {
+  const [formError, setFormError] = useState<string | null>(null)
+  const form = useForm<PasswordValues>({ resolver: zodResolver(newPassword), defaultValues: { password: '', confirm: '' } })
+  const { errors, isSubmitting } = form.formState
+
+  const submit = form.handleSubmit(async ({ password }) => {
+    setFormError(null)
+    try {
+      await post('/api/auth/choose-password', { password })
+      onDone()
+    } catch (error) {
+      if (error instanceof ApiError) {
+        const message = error.fieldMessage('password')
+        if (message) return form.setError('password', { message })
+      }
+      setFormError(applyServerErrors(error, [], form.setError))
+    }
+  })
+
+  return (
+    <form onSubmit={submit} noValidate className="grid gap-4">
+      <FormError message={formError} />
+      <PasswordField label="Password" autoComplete="new-password" hint={passwordRule} error={errors.password?.message} {...form.register('password')} />
+      <PasswordField label="Confirm password" autoComplete="new-password" error={errors.confirm?.message} {...form.register('confirm')} />
+      <Button type="submit" size="lg" className="h-11 text-base" disabled={isSubmitting}>
+        {isSubmitting && <Loader2 className="animate-spin" />}
+        Save my password
+      </Button>
+      <Button type="button" variant="ghost" onClick={onDone} disabled={isSubmitting}>
+        Skip for now
+      </Button>
+    </form>
+  )
+}
+
 export function AcceptInvitation() {
   const navigate = useNavigate()
   return (
     <AuthLayout title="Join the Nicho Tan team" subtitle="Choose a password for your staff account. Next you’ll set up an authenticator app.">
-      <SetPasswordForm
-        endpoint="/api/auth/accept-invitation"
-        field="password"
-        submitLabel="Create my account"
-        onDone={() => navigate('/login?notice=invitation-accepted', { replace: true })}
-      />
+      <SetPasswordForm endpoint="/api/auth/accept-invitation" field="password" submitLabel="Create my account" onDone={() => navigate('/login?notice=invitation-accepted', { replace: true })} />
     </AuthLayout>
   )
 }

@@ -65,6 +65,19 @@ public static class Flows
         }
     }
 
+    /// <summary>
+    /// Opens an undergraduate application in Canada for the signed-in candidate, at a new school. Documents always belong to an
+    /// application, so a test that uploads needs one first.
+    /// </summary>
+    public static async Task<Guid> OpenApplicationAsync(HttpClient staff, HttpClient candidate, string level = "Undergraduate")
+    {
+        var candidateId = (await (await candidate.GetAsync("/api/candidates/me")).Read<ProfileDto>()).Id;
+        var year = DateTime.UtcNow.Year + 1;
+        var institutionId = (await (await staff.PostAsJsonAsync("/api/institutions", new { name = "Test School " + Guid.NewGuid().ToString("N")[..8], country = "Canada" })).Read<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
+        var programmeId = (await (await staff.PostAsJsonAsync("/api/programmes", new { institutionId, name = "Programme " + level, level, intakes = new[] { new { term = "Fall", year } } })).Read<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
+        return (await (await staff.PostAsJsonAsync("/api/admissions", new { candidateId, programmeId, intakeTerm = "Fall", intakeYear = year })).Read<System.Text.Json.JsonElement>()).GetProperty("summary").GetProperty("id").GetGuid();
+    }
+
     /// <summary>Invites a staff member, accepts the invitation and signs them in with MFA.</summary>
     public static async Task<(HttpClient Client, StaffDto Staff, string Email, string Password)> NewStaffAsync(ApiFactory api, HttpClient admin, params string[] roles)
     {

@@ -12,13 +12,17 @@ using Nichotan.Domain.Applications;
 using Nichotan.Domain.Audit;
 using Nichotan.Domain.Candidates;
 using Nichotan.Domain.Common;
+using Nichotan.Domain.Documents;
 using Nichotan.Domain.Identity;
 
 namespace Nichotan.Application.Applications;
 
 // ─────────────────────────── Results ───────────────────────────
 
-public record FormVersionSummary(int VersionNumber, DateTime SubmittedAtUtc, string SignerName, string ContentHash);
+/// <param name="Provider">How it was signed: "Native" (drawn online) or "Paper" (signed on paper and entered by staff).</param>
+/// <param name="SignedAtUtc">When it was signed. For a paper form, the date written on it.</param>
+/// <param name="ScanDocumentId">For a paper form, the scan of the signed original.</param>
+public record FormVersionSummary(int VersionNumber, DateTime SubmittedAtUtc, string SignerName, string ContentHash, string Provider = "Native", DateTime? SignedAtUtc = null, Guid? ScanDocumentId = null);
 
 public record ApplicationFormResult(
     Guid? Id,
@@ -33,7 +37,8 @@ public record ApplicationFormResult(
     DateTime? ReopenedAtUtc,
     string DeclarationVersion,
     string DeclarationText,
-    IReadOnlyList<FormVersionSummary> Versions);
+    IReadOnlyList<FormVersionSummary> Versions,
+    bool DraftSavedByStaff = false);
 
 public record SignatureResult(
     string Provider,
@@ -67,15 +72,18 @@ internal static class FormMapping
         await db.ApplicationFormVersions.AsNoTracking()
             .Where(v => v.FormId == formId)
             .OrderBy(v => v.VersionNumber)
-            .Select(v => new FormVersionSummary(v.VersionNumber, v.SubmittedAtUtc, v.Signature.SignerName, v.ContentHash))
-            .ToListAsync(cancellationToken);
+            .Select(v => new { v.VersionNumber, v.SubmittedAtUtc, v.Signature.SignerName, v.ContentHash, v.Signature.Provider, v.Signature.SignedAtUtc, v.Signature.ExternalReference })
+            .ToListAsync(cancellationToken) is var rows
+            ? rows.Select(v => new FormVersionSummary(v.VersionNumber, v.SubmittedAtUtc, v.SignerName, v.ContentHash, v.Provider, v.SignedAtUtc,
+                v.Provider == PaperSignature.ProviderName && Guid.TryParse(v.ExternalReference, out var scan) ? scan : null)).ToList()
+            : [];
 
     public static ApplicationFormResult ToResult(ApplicationForm form, IReadOnlyList<FormVersionSummary> versions)
     {
         var data = FormJson.Deserialize(form.DataJson);
         return new ApplicationFormResult(
             form.Id, form.CandidateId, form.Status, form.IsEditable, data, LevelOf(data), form.CurrentVersion, form.SubmittedAtUtc,
-            form.ReopenReason, form.ReopenedAtUtc, Declaration.CurrentVersion, Declaration.Text, versions);
+            form.ReopenReason, form.ReopenedAtUtc, Declaration.CurrentVersion, Declaration.Text, versions, form.DraftSavedByStaff);
     }
 
     /// <summary>What the form looks like before anything is saved: the details already known from the account.</summary>
@@ -512,6 +520,152 @@ public class ReopenApplicationFormHandler(
 
         // The email carries a link only; the reason is shown after signing in.
         await RegisterCandidateHandler.SendSafely(email, EmailTemplates.FormReopened(profile.Email, profile.FirstName, $"{urls.WebBaseUrl}/portal/application"), logger, cancellationToken);
+        return FormMapping.ToResult(form, await FormMapping.VersionSummaries(db, form.Id, cancellationToken));
+    }
+}
+
+// ─────────────────────────── A form signed on paper (BR-4.21) ───────────────────────────
+
+/// <summary>
+/// A form the student filled in and signed on paper. Staff type the answers in from the scan and confirm the signature;
+/// the scan is kept as the signed original, and the form is then locked exactly as if the student had signed online.
+/// </summary>
+public static class PaperSignature
+{
+    public const string ProviderName = "Paper";
+}
+
+/// <summary>The form as staff start entering a paper copy: the student's saved answers if any, else what the account already knows.</summary>
+public record GetApplicationFormForEntryQuery(Guid CandidateId) : IQuery<ApplicationFormResult>;
+
+public class GetApplicationFormForEntryHandler(IAppDbContext db, ICurrentUser current, IAuditLog audit) : IQueryHandler<GetApplicationFormForEntryQuery, ApplicationFormResult>
+{
+    public async ValueTask<ApplicationFormResult> Handle(GetApplicationFormForEntryQuery query, CancellationToken cancellationToken)
+    {
+        current.RequireAny(Guard.CaseWorkers);
+        var profile = await db.CandidateProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.Id == query.CandidateId, cancellationToken) ?? throw new NotFoundException("Candidate not found.");
+        var form = await db.ApplicationForms.AsNoTracking().FirstOrDefaultAsync(f => f.CandidateId == profile.Id, cancellationToken);
+        if (form is null) return FormMapping.EmptyFor(profile);
+        audit.Add(AuditAction.ApplicationFormViewed, entityType: nameof(ApplicationForm), entityId: form.Id.ToString());
+        await db.SaveChangesAsync(cancellationToken);
+        return FormMapping.ToResult(form, await FormMapping.VersionSummaries(db, form.Id, cancellationToken));
+    }
+}
+
+/// <summary>
+/// Staff fill in the form for a student, without a signature (BR-4.23): typed from a paper copy not yet signed, or from what the
+/// student told them. It stays a draft: the student can check and sign it online, or staff record a signed paper copy later.
+/// </summary>
+public record SaveApplicationFormDraftCommand(Guid CandidateId, ApplicationFormData Data) : ICommand<ApplicationFormResult>;
+
+public class SaveApplicationFormDraftHandler(IAppDbContext db, ICurrentUser current, IAuditLog audit) : ICommandHandler<SaveApplicationFormDraftCommand, ApplicationFormResult>
+{
+    public async ValueTask<ApplicationFormResult> Handle(SaveApplicationFormDraftCommand command, CancellationToken cancellationToken)
+    {
+        current.RequireAny(Guard.CaseWorkers);
+        var profile = await db.CandidateProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.Id == command.CandidateId, cancellationToken) ?? throw new NotFoundException("Candidate not found.");
+        var shape = await new SaveMyApplicationDraftValidator().ValidateAsync(new SaveMyApplicationDraftCommand(command.Data), cancellationToken);
+        if (!shape.IsValid) throw new RequestValidationException(shape.Errors);
+
+        var form = await db.ApplicationForms.FirstOrDefaultAsync(f => f.CandidateId == profile.Id, cancellationToken);
+        if (form is null)
+        {
+            form = new ApplicationForm(profile.Id, command.Data, byStaff: true);
+            db.ApplicationForms.Add(form);
+        }
+        else if (!form.IsEditable)
+        {
+            throw new DomainException("This form is already signed. Reopen it first to change it.");
+        }
+        else
+        {
+            form.SaveDraft(command.Data, byStaff: true);
+        }
+
+        audit.Add(AuditAction.ApplicationFormDraftSavedByStaff, entityType: nameof(ApplicationForm), entityId: form.Id.ToString(), details: new { candidate = profile.Id });
+        await db.SaveChangesAsync(cancellationToken);
+        return FormMapping.ToResult(form, await FormMapping.VersionSummaries(db, form.Id, cancellationToken));
+    }
+}
+
+/// <param name="Data">The answers, as written on the paper form (staff chose, field by field, where the student's online answers differ).</param>
+/// <param name="SignerName">The name the student signed with.</param>
+/// <param name="SignedOn">The date written next to the signature.</param>
+/// <param name="ScanDocumentId">The uploaded scan of the signed form.</param>
+/// <param name="SignatureConfirmed">Staff confirm the scan shows the student's signature on the declaration.</param>
+public record SubmitPaperApplicationFormCommand(Guid CandidateId, ApplicationFormData Data, string SignerName, DateOnly SignedOn, Guid ScanDocumentId, bool SignatureConfirmed, string DeclarationVersion)
+    : ICommand<ApplicationFormResult>;
+
+public class SubmitPaperApplicationFormValidator : AbstractValidator<SubmitPaperApplicationFormCommand>
+{
+    public SubmitPaperApplicationFormValidator()
+    {
+        RuleFor(x => x.Data).NotNull();
+        RuleFor(x => x.SignerName).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.SignatureConfirmed).Equal(true).WithMessage("Confirm the form is signed by the student.");
+        RuleFor(x => x.SignedOn).Must(d => d.Year >= 2000).WithMessage("Enter the date the form was signed.");
+        RuleFor(x => x.ScanDocumentId).NotEmpty().WithMessage("Upload the scan of the signed form.");
+    }
+}
+
+public class SubmitPaperApplicationFormHandler(
+    IAppDbContext db,
+    ICurrentUser current,
+    IAuditLog audit,
+    IClock clock,
+    IValidator<ApplicationFormData> completeness) : ICommandHandler<SubmitPaperApplicationFormCommand, ApplicationFormResult>
+{
+    public async ValueTask<ApplicationFormResult> Handle(SubmitPaperApplicationFormCommand command, CancellationToken cancellationToken)
+    {
+        var staffId = current.RequireAny(Guard.CaseWorkers);
+        var profile = await db.CandidateProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.Id == command.CandidateId, cancellationToken) ?? throw new NotFoundException("Candidate not found.");
+        if (command.DeclarationVersion != Declaration.CurrentVersion) throw new DomainException("The declaration has been updated. Reload the page and check the paper form matches it.");
+        var now = clock.UtcNow;
+        if (command.SignedOn > DateOnly.FromDateTime(now)) throw new DomainException("The date signed can't be in the future.");
+
+        // The scan must be this student's, and the paper form kind: it is the evidence of the signature.
+        var scan = await (from d in db.CandidateDocuments
+                          join t in db.DocumentTypes on d.DocumentTypeId equals t.Id
+                          where d.Id == command.ScanDocumentId && d.CandidateId == profile.Id && t.Purpose == DocumentPurpose.PaperApplicationForm
+                          select d).FirstOrDefaultAsync(cancellationToken)
+            ?? throw new DomainException("Upload the scan of the signed form.");
+
+        // The same shape rules as a draft, then the same completeness rules as signing online.
+        var shape = await new SaveMyApplicationDraftValidator().ValidateAsync(new SaveMyApplicationDraftCommand(command.Data), cancellationToken);
+        if (!shape.IsValid) throw new RequestValidationException(shape.Errors);
+        var complete = await completeness.ValidateAsync(command.Data, cancellationToken);
+        if (!complete.IsValid) throw new RequestValidationException(complete.Errors);
+
+        var form = await db.ApplicationForms.FirstOrDefaultAsync(f => f.CandidateId == profile.Id, cancellationToken);
+        if (form is null)
+        {
+            form = new ApplicationForm(profile.Id, command.Data);
+            db.ApplicationForms.Add(form);
+        }
+        else if (!form.IsEditable)
+        {
+            throw new DomainException("This form is already signed. Reopen it first if the paper copy should replace it.");
+        }
+        else
+        {
+            form.SaveDraft(command.Data);
+        }
+
+        var contentHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{form.DataJson}\n{Declaration.CurrentVersion}\n{Declaration.Text}"))).ToLowerInvariant();
+        var signature = new SignatureEvidence(
+            PaperSignature.ProviderName, command.SignerName.Trim(), command.SignedOn.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ipAddress: null, image: null,
+            externalReference: scan.Id.ToString(), Declaration.CurrentVersion, Declaration.Text);
+        var version = form.Submit(staffId, now, contentHash, signature);
+        db.ApplicationFormVersions.Add(version);
+
+        // The scan is the signed original, not something to review: it is settled by being used.
+        if (scan.Status != DocumentStatus.Accepted && scan.Status != DocumentStatus.NeedsResubmission)
+        {
+            db.DocumentReviews.Add(scan.Review(DocumentStatus.Accepted, "Used as the signed paper application form.", staffId, current.Email, now));
+        }
+
+        audit.Add(AuditAction.ApplicationFormSignedOnPaper, entityType: nameof(ApplicationForm), entityId: form.Id.ToString(), details: new { version = version.VersionNumber, scan = scan.Id });
+        await db.SaveChangesAsync(cancellationToken);
         return FormMapping.ToResult(form, await FormMapping.VersionSummaries(db, form.Id, cancellationToken));
     }
 }

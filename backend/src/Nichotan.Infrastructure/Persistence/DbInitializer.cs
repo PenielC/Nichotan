@@ -90,12 +90,15 @@ public class DbInitializer(
             (DocumentPurpose.PalLetter, "PAL letter", "The Provincial Attestation Letter that came with the acceptance.", 103),
             (DocumentPurpose.BiometricsLetter, "Biometrics letter", "The authority's letter asking for biometrics, as received.", 110),
             (DocumentPurpose.DecisionLetter, "Visa decision letter", "The authority's decision on the visa, as received.", 111),
+            (DocumentPurpose.PaperApplicationForm, "Signed paper application form", "The scan of the Nichotan application form the student signed on paper.", 120),
         };
         var existing = await db.DocumentTypes.Where(t => t.Purpose != DocumentPurpose.None).Select(t => t.Purpose).ToListAsync(cancellationToken);
         var added = false;
         foreach (var w in wanted.Where(w => !existing.Contains(w.Purpose)))
         {
-            db.DocumentTypes.Add(new DocumentType(w.Name, w.Description, DocumentScope.Application, tracksExpiry: false, isAutomatic: false, w.Order, w.Purpose));
+            // The paper form's scan belongs to the student, like their passport; the letters belong to one application.
+            var scope = w.Purpose == DocumentPurpose.PaperApplicationForm ? DocumentScope.Candidate : DocumentScope.Application;
+            db.DocumentTypes.Add(new DocumentType(w.Name, w.Description, scope, tracksExpiry: false, isAutomatic: false, w.Order, w.Purpose));
             added = true;
         }
 

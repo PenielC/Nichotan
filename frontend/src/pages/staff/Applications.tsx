@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Download, Loader2, RotateCcw, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, FileScan, Loader2, RotateCcw, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormStatusBadge, FormSummary } from '@/components/application-summary'
 import { FormError, SelectField } from '@/components/form'
@@ -31,7 +31,14 @@ export function ApplicationList() {
 
   const setFilters = (next: { search?: string; status?: string; page?: number }) => {
     const merged = { search, status, page: 1, ...next }
-    setParams(Object.fromEntries(Object.entries(merged).filter(([k, v]) => v && !(k === 'page' && v === 1)).map(([k, v]) => [k, String(v)])), { replace: true })
+    setParams(
+      Object.fromEntries(
+        Object.entries(merged)
+          .filter(([k, v]) => v && !(k === 'page' && v === 1))
+          .map(([k, v]) => [k, String(v)]),
+      ),
+      { replace: true },
+    )
   }
 
   useEffect(() => {
@@ -135,19 +142,41 @@ export function ApplicationFormCard({ candidateId }: { candidateId: string }) {
   const [reopening, setReopening] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const paperButton = (
+    <Button asChild variant="outline" size="sm">
+      <Link to={`/staff/candidates/${candidateId}/paper-form`}>
+        <FileScan /> Fill in the form
+      </Link>
+    </Button>
+  )
+
   if (form.isError) {
     const notStarted = form.error instanceof ApiError && form.error.status === 404
     return (
       <Card>
-        <CardHeader>
-          <CardTitle className="text-ink">Application form</CardTitle>
-          <CardDescription>{notStarted ? 'This candidate hasn’t started their application form yet.' : 'We couldn’t load the form.'}</CardDescription>
+        <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle className="text-ink">Application form</CardTitle>
+            <CardDescription>
+              {notStarted ? 'This candidate hasn’t started their application form yet. You can fill it in for them, or enter a copy they signed on paper.' : 'We couldn’t load the form.'}
+            </CardDescription>
+          </div>
+          {notStarted && paperButton}
         </CardHeader>
       </Card>
     )
   }
   if (!form.data) return <Skeleton className="h-48" />
   const f = form.data
+
+  const scanFile = async (documentId: string) => {
+    setError(null)
+    try {
+      await download(`/api/documents/${documentId}/file`, 'signed-paper-form')
+    } catch {
+      setError('We couldn’t download the scan. Please try again.')
+    }
+  }
 
   const pdf = async (n: number) => {
     setError(null)
@@ -166,11 +195,12 @@ export function ApplicationFormCard({ candidateId }: { candidateId: string }) {
             <CardTitle className="text-ink">Application form</CardTitle>
             <CardDescription>
               {f.applicantLevel ? `${applicantLevelLabel[f.applicantLevel]} applicant · ` : ''}
-              {f.submittedAtUtc ? `submitted ${formatDateTime(f.submittedAtUtc)}` : 'not submitted yet'}
+              {f.submittedAtUtc ? `submitted ${formatDateTime(f.submittedAtUtc)}` : f.draftSavedByStaff ? 'filled in by staff, not signed yet' : 'not submitted yet'}
             </CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <FormStatusBadge status={f.status} />
+            {f.isEditable && paperButton}
             {f.status === 'Submitted' && (
               <Button variant="outline" size="sm" onClick={() => setReopening(true)}>
                 <RotateCcw /> Reopen for corrections
@@ -197,12 +227,20 @@ export function ApplicationFormCard({ candidateId }: { candidateId: string }) {
                     <span className="font-medium text-ink">Version {v.versionNumber}</span>
                     <span className="text-muted-foreground">
                       {' '}
-                      · signed by {v.signerName} · {formatDateTime(v.submittedAtUtc)}
+                      · signed by {v.signerName} ·{' '}
+                      {v.provider === 'Paper' ? `on paper${v.signedAtUtc ? ` on ${formatDate(v.signedAtUtc)}` : ''}, entered ${formatDateTime(v.submittedAtUtc)}` : formatDateTime(v.submittedAtUtc)}
                     </span>
                   </span>
-                  <Button variant="outline" size="sm" onClick={() => pdf(v.versionNumber)}>
-                    <Download /> PDF
-                  </Button>
+                  <span className="flex gap-2">
+                    {v.scanDocumentId && (
+                      <Button variant="outline" size="sm" onClick={() => scanFile(v.scanDocumentId!)}>
+                        <FileScan /> Signed scan
+                      </Button>
+                    )}
+                    <Button variant="outline" size="sm" onClick={() => pdf(v.versionNumber)}>
+                      <Download /> PDF
+                    </Button>
+                  </span>
                 </div>
               ))}
             </div>

@@ -108,7 +108,8 @@ internal static class VisaMapping
             CandidateName = c.FirstName + " " + c.LastName,
             InstitutionName = i.Name,
             ProgrammeName = p.Name,
-            Country = a.Country,
+            // A visa case needs an offer, so the school is always chosen by then.
+            Country = a.Country!.Value,
             Status = v.Status,
             StatusChangedAtUtc = v.StatusChangedAtUtc,
             ReferenceNumber = v.ReferenceNumber,

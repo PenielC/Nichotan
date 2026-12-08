@@ -8,6 +8,7 @@ using Nichotan.Domain.Admissions;
 using Nichotan.Domain.Applications;
 using Nichotan.Domain.Audit;
 using Nichotan.Domain.Common;
+using Nichotan.Domain.Documents;
 using Nichotan.Domain.Identity;
 
 namespace Nichotan.Application.Admissions;
@@ -26,14 +27,15 @@ public record AdmissionSummary(
     string CandidateName,
     string InstitutionName,
     string ProgrammeName,
-    DestinationCountry Country,
-    ApplicantLevel Level,
-    StartTerm IntakeTerm,
-    int IntakeYear,
+    DestinationCountry? Country,
+    ApplicantLevel? Level,
+    StartTerm? IntakeTerm,
+    int? IntakeYear,
     AdmissionStatus Status,
     DateTime StatusChangedAtUtc,
     string? InstitutionReference,
-    DateOnly? SubmittedToInstitutionOn);
+    DateOnly? SubmittedToInstitutionOn,
+    bool NotChosenYet = false);
 
 public record AdmissionEventResult(Guid Id, AdmissionStatus? From, AdmissionStatus To, DateOnly OccurredOn, DateTime RecordedAtUtc, string? RecordedBy, string? Note, bool IsCorrection);
 
@@ -46,9 +48,9 @@ public record MyAdmissionResult(
     Guid Id,
     string InstitutionName,
     string ProgrammeName,
-    DestinationCountry Country,
-    StartTerm IntakeTerm,
-    int IntakeYear,
+    DestinationCountry? Country,
+    StartTerm? IntakeTerm,
+    int? IntakeYear,
     AdmissionStatus Status,
     DateTime StatusChangedAtUtc,
     DateOnly? SubmittedToInstitutionOn,
@@ -60,7 +62,8 @@ public record MyAdmissionResult(
     MyAcceptance? Acceptance,
     bool CanUploadOfferLetter,
     MyFile? OfferLetter,
-    Guid? OfferLetterTypeId);
+    Guid? OfferLetterTypeId,
+    bool NotChosenYet = false);
 
 public record MyFile(Guid DocumentId, string FileName);
 
@@ -80,31 +83,35 @@ internal static class AdmissionMapping
         public string CandidateName { get; init; } = string.Empty;
         public string InstitutionName { get; init; } = string.Empty;
         public string ProgrammeName { get; init; } = string.Empty;
-        public DestinationCountry Country { get; init; }
-        public ApplicantLevel Level { get; init; }
-        public StartTerm IntakeTerm { get; init; }
-        public int IntakeYear { get; init; }
+        public DestinationCountry? Country { get; init; }
+        public ApplicantLevel? Level { get; init; }
+        public StartTerm? IntakeTerm { get; init; }
+        public int? IntakeYear { get; init; }
+        public bool NotChosenYet { get; init; }
         public AdmissionStatus Status { get; init; }
         public DateTime StatusChangedAtUtc { get; init; }
         public string? InstitutionReference { get; init; }
         public DateOnly? SubmittedToInstitutionOn { get; init; }
 
         public AdmissionSummary ToSummary() =>
-            new(Id, CandidateId, CandidateName, InstitutionName, ProgrammeName, Country, Level, IntakeTerm, IntakeYear, Status, StatusChangedAtUtc, InstitutionReference, SubmittedToInstitutionOn);
+            new(Id, CandidateId, CandidateName, InstitutionName, ProgrammeName, Country, Level, IntakeTerm, IntakeYear, Status, StatusChangedAtUtc, InstitutionReference, SubmittedToInstitutionOn, NotChosenYet);
     }
 
     public static IQueryable<Row> Rows(IAppDbContext db, IQueryable<AdmissionApplication> applications) =>
         from a in applications
         join c in db.CandidateProfiles on a.CandidateId equals c.Id
-        join i in db.Institutions on a.InstitutionId equals i.Id
-        join p in db.Programmes on a.ProgrammeId equals p.Id
+        join i in db.Institutions on a.InstitutionId equals (Guid?)i.Id into institutions
+        from i in institutions.DefaultIfEmpty()
+        join p in db.Programmes on a.ProgrammeId equals (Guid?)p.Id into programmes
+        from p in programmes.DefaultIfEmpty()
         select new Row
         {
             Id = a.Id,
             CandidateId = a.CandidateId,
             CandidateName = c.FirstName + " " + c.LastName,
-            InstitutionName = i.Name,
-            ProgrammeName = p.Name,
+            InstitutionName = i == null ? string.Empty : i.Name,
+            ProgrammeName = p == null ? string.Empty : p.Name,
+            NotChosenYet = a.ProgrammeId == null,
             Country = a.Country,
             Level = a.Level,
             IntakeTerm = a.IntakeTerm,
@@ -131,7 +138,9 @@ internal static class AdmissionMapping
         var formSubmitted = await db.ApplicationForms.AsNoTracking().AnyAsync(f => f.CandidateId == summary.CandidateId && f.Status == FormStatus.Submitted, cancellationToken);
         var history = await db.AdmissionStatusEvents.AsNoTracking().Where(e => e.ApplicationId == id).OrderBy(e => e.RecordedAtUtc).ToListAsync(cancellationToken);
         var checklist = await Slots.ChecklistAsync(db, id, cancellationToken);
-        return new AdmissionDetail(summary, extra, formSubmitted, MovesFrom(summary.Status), history.Select(ToResult).ToList(), checklist.Gaps);
+        // Started by an upload: nothing moves until the school is chosen, except withdrawing it (BR-6.21).
+        var moves = summary.NotChosenYet ? MovesFrom(summary.Status).Where(m => m.Status == AdmissionStatus.Withdrawn).ToList() : MovesFrom(summary.Status);
+        return new AdmissionDetail(summary, extra, formSubmitted, moves, history.Select(ToResult).ToList(), checklist.Gaps);
     }
 }
 
@@ -348,9 +357,29 @@ internal static class AdmissionCreator
         }
 
         var now = clock.UtcNow;
+
+        // The student's first upload made an application before anyone chose a school (BR-6.21). The first programme chosen
+        // fills that one in, so its documents and history carry on.
+        var waiting = await db.AdmissionApplications.FirstOrDefaultAsync(a => a.CandidateId == candidateId && a.ProgrammeId == null && !inactive.Contains(a.Status), cancellationToken);
+        if (waiting is not null)
+        {
+            waiting.ChooseProgramme(institution, programme, term, year);
+            var have = await db.ChecklistItems.Where(i => i.ApplicationId == waiting.Id && i.Stage == ChecklistStage.Admission).Select(i => i.DocumentTypeId).ToListAsync(cancellationToken);
+            foreach (var (typeId, required) in await Slots.ResolveTemplateAsync(db, waiting, cancellationToken))
+            {
+                if (required && !have.Contains(typeId)) db.ChecklistItems.Add(new ApplicationChecklistItem(waiting.Id, typeId, true, ChecklistSource.Template, null, ChecklistStage.Admission));
+            }
+
+            audit.Add(AuditAction.AdmissionProgrammeChosen, entityType: nameof(AdmissionApplication), entityId: waiting.Id.ToString());
+            await db.SaveChangesAsync(cancellationToken);
+            return waiting.Id;
+        }
+
         var application = new AdmissionApplication(candidateId, institution, programme, term, year, now);
         db.AdmissionApplications.Add(application);
         await Slots.SnapshotAsync(db, application, cancellationToken);
+        // The student's passport, academic records and the like go with this application too (staff can unlink any that don't apply).
+        await Slots.LinkExistingDocumentsAsync(db, application, now, cancellationToken);
         db.AdmissionStatusEvents.Add(application.RecordCreated(AdmissionMapping.Today(clock), userId, userEmail, now));
         audit.Add(AuditAction.AdmissionApplicationCreated, entityType: nameof(AdmissionApplication), entityId: application.Id.ToString());
         await db.SaveChangesAsync(cancellationToken);
@@ -547,7 +576,8 @@ public class GetAdmissionStatsHandler(IAppDbContext db, ICurrentUser current, IC
     public async ValueTask<AdmissionStats> Handle(GetAdmissionStatsQuery query, CancellationToken cancellationToken)
     {
         current.RequireAny(Guard.CaseWorkers);
-        var applications = db.AdmissionApplications.AsNoTracking();
+        // Applications started by an upload count once their school is chosen (BR-6.21).
+        var applications = db.AdmissionApplications.AsNoTracking().Where(a => a.ProgrammeId != null);
         var inactive = new[] { AdmissionStatus.Rejected, AdmissionStatus.Withdrawn, AdmissionStatus.Closed };
         var active = await applications.CountAsync(a => !inactive.Contains(a.Status), cancellationToken);
         var offers = await applications.CountAsync(a => a.Status == AdmissionStatus.OfferReceived, cancellationToken);

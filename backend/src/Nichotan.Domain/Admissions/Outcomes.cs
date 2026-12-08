@@ -42,7 +42,7 @@ public static class PalRules
     /// A Provincial Attestation Letter number goes with a Canadian acceptance letter for an undergraduate. It is optional:
     /// not every acceptance has one, and it doesn't apply to Germany or to other levels.
     /// </summary>
-    public static bool Applies(DestinationCountry country, ApplicantLevel level) => country == DestinationCountry.Canada && level == ApplicantLevel.Undergraduate;
+    public static bool Applies(DestinationCountry? country, ApplicantLevel? level) => country == DestinationCountry.Canada && level == ApplicantLevel.Undergraduate;
 
     /// <summary>The PAL should follow the acceptance letter; after this many days with none, staff are told it is overdue.</summary>
     public const int FollowUpAfterDays = 3;

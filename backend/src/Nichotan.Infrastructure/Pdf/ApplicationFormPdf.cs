@@ -93,7 +93,11 @@ public class ApplicationFormPdf : IApplicationFormPdf
                 {
                     row.RelativeItem(3).Column(c =>
                     {
-                        c.Item().Height(64).BorderBottom(0.7f).BorderColor(Ink).AlignBottom().Element(e => SignatureImage(e, s.ImageDataUrl));
+                        // A form signed on paper has no drawn signature here: the signed original is the scan kept on the student's record.
+                        if (s.Provider == PaperSignature.ProviderName)
+                            c.Item().Height(64).BorderBottom(0.7f).BorderColor(Ink).AlignBottom().Text("Signed on paper. The signed original is kept on file.").FontSize(9).Italic().FontColor(Muted);
+                        else
+                            c.Item().Height(64).BorderBottom(0.7f).BorderColor(Ink).AlignBottom().Element(e => SignatureImage(e, s.ImageDataUrl));
                         c.Item().PaddingTop(2).Text($"Signature of applicant: {s.SignerName}").FontSize(8.5f).FontColor(Muted);
                     });
                     row.ConstantItem(24);

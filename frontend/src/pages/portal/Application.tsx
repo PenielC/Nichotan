@@ -1,12 +1,12 @@
 import { useState, type ComponentProps } from 'react'
-import { PhoneHint } from '@/components/phone-hint'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Download, Loader2, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormStatusBadge, FormSummary } from '@/components/application-summary'
-import { Field, FormError, SelectField } from '@/components/form'
+import { Field, FormError } from '@/components/form'
 import { SignaturePad } from '@/components/signature-pad'
+import { FormFields } from '@/components/application-form-fields'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -18,12 +18,7 @@ import {
   applicantLevelLabel,
   applicantLevelOf,
   applicationKey,
-  destinations,
-  genders,
-  highSchoolGrades,
   normaliseServerErrors,
-  programLevels,
-  startTerms,
   stepOf,
   toFormState,
   toRequest,
@@ -34,9 +29,6 @@ import {
   type FormStep,
 } from '@/lib/application'
 import { formatDate, formatDateTime } from '@/lib/format'
-
-const thisYear = new Date().getFullYear()
-const today = new Date().toISOString().slice(0, 10)
 
 const steps: { id: FormStep; label: string }[] = [
   { id: 'personal', label: 'Personal' },
@@ -131,7 +123,14 @@ function Submitted({ form }: { form: ApplicationFormResult }) {
 
 // ─────────────────────────── Editing ───────────────────────────
 
-function T({ errors, path, label, value, onChange, ...rest }: { errors: FormErrors; path: string; value: string; onChange: (v: string) => void } & Omit<ComponentProps<typeof Field>, 'value' | 'onChange' | 'error'>) {
+function T({
+  errors,
+  path,
+  label,
+  value,
+  onChange,
+  ...rest
+}: { errors: FormErrors; path: string; value: string; onChange: (v: string) => void } & Omit<ComponentProps<typeof Field>, 'value' | 'onChange' | 'error'>) {
   return <Field label={label} value={value} onChange={(e) => onChange(e.target.value)} error={errors[path]} {...rest} />
 }
 
@@ -199,7 +198,12 @@ function Wizard({ form }: { form: ApplicationFormResult }) {
     setBusy('submit')
     try {
       if (!(await save())) return
-      const result = await post<ApplicationFormResult>('/api/application-form/submit', { signerName: signerName.trim(), signatureImage: signature, acceptDeclaration: true, declarationVersion: form.declarationVersion })
+      const result = await post<ApplicationFormResult>('/api/application-form/submit', {
+        signerName: signerName.trim(),
+        signatureImage: signature,
+        acceptDeclaration: true,
+        declarationVersion: form.declarationVersion,
+      })
       queryClient.setQueryData(applicationKey, result)
       toast.success('Your form is submitted.')
     } catch (error) {
@@ -221,7 +225,7 @@ function Wizard({ form }: { form: ApplicationFormResult }) {
   const stepComplete = (id: FormStep) => !Object.keys(problems).some((path) => stepOf(path) === id) && (id !== 'academic' || level !== null)
   const numberStyle = (id: FormStep) => (id === 'sign' ? 'bg-muted text-foreground' : stepComplete(id) ? 'bg-primary text-primary-foreground' : 'bg-destructive text-white')
 
-  const groupedProblems =Object.entries(problems).map(([path, message]) => ({ path, message, step: stepOf(path) }))
+  const groupedProblems = Object.entries(problems).map(([path, message]) => ({ path, message, step: stepOf(path) }))
 
   return (
     <>
@@ -259,132 +263,7 @@ function Wizard({ form }: { form: ApplicationFormResult }) {
         <CardContent className="grid gap-6">
           <FormError message={formError} />
 
-          {step === 'personal' && (
-            <>
-              <Section title="Personal information" hint="Use your names exactly as they appear in your passport.">
-                <T errors={errors} path="personal.firstname" label="First name" required autoComplete="given-name" value={data.personal.firstName} onChange={(v) => edit((d) => void (d.personal.firstName = v))} />
-                <T errors={errors} path="personal.middlenames" label="Middle name(s)" autoComplete="additional-name" value={data.personal.middleNames} onChange={(v) => edit((d) => void (d.personal.middleNames = v))} />
-                <T errors={errors} path="personal.lastname" label="Last or family name" required autoComplete="family-name" value={data.personal.lastName} onChange={(v) => edit((d) => void (d.personal.lastName = v))} />
-                <SelectField
-                  label="Gender"
-                  required
-                  error={errors['personal.gender']}
-                  options={genders}
-                  value={data.personal.gender}
-                  onChange={(e) => edit((d) => void (d.personal.gender = e.target.value as typeof d.personal.gender))}
-                />
-                <T errors={errors} path="personal.birthdate" label="Date of birth" required type="date" autoComplete="bday" max={today} value={data.personal.birthDate} onChange={(v) => edit((d) => void (d.personal.birthDate = v))} />
-                <T errors={errors} path="personal.citizenshipcountry" label="Country of citizenship" required value={data.personal.citizenshipCountry} onChange={(v) => edit((d) => void (d.personal.citizenshipCountry = v))} />
-              </Section>
-              <Section title="Contact information">
-                <T errors={errors} path="contact.homeaddress" label="Home address" required autoComplete="street-address" className="sm:col-span-2" value={data.contact.homeAddress} onChange={(v) => edit((d) => void (d.contact.homeAddress = v))} />
-                <T errors={errors} path="contact.city" label="City" required autoComplete="address-level2" value={data.contact.city} onChange={(v) => edit((d) => void (d.contact.city = v))} />
-                <T errors={errors} path="contact.country" label="Country" required autoComplete="country-name" value={data.contact.country} onChange={(v) => edit((d) => void (d.contact.country = v))} />
-                <T errors={errors} path="contact.email" label="Email" required type="email" autoComplete="email" value={data.contact.email} onChange={(v) => edit((d) => void (d.contact.email = v))} />
-                <T errors={errors} path="contact.phone" label="Phone number (include your country code)" required type="tel" inputMode="tel" autoComplete="tel" placeholder="+263 77 123 4567" hint={<PhoneHint value={data.contact.phone} />} value={data.contact.phone} onChange={(v) => edit((d) => void (d.contact.phone = v))} />
-                <T errors={errors} path="contact.alternativephone" label="Alternative phone (optional, with country code)" type="tel" inputMode="tel" placeholder="+263 77 123 4567" hint={data.contact.alternativePhone.trim() ? <PhoneHint value={data.contact.alternativePhone} /> : undefined} value={data.contact.alternativePhone} onChange={(v) => edit((d) => void (d.contact.alternativePhone = v))} />
-              </Section>
-              <Section title="Next of kin">
-                <T errors={errors} path="contact.nextofkinname" label="Full name" required value={data.contact.nextOfKinName} onChange={(v) => edit((d) => void (d.contact.nextOfKinName = v))} />
-                <T errors={errors} path="contact.nextofkinemail" label="Email" required type="email" value={data.contact.nextOfKinEmail} onChange={(v) => edit((d) => void (d.contact.nextOfKinEmail = v))} />
-                <T errors={errors} path="contact.nextofkinphone" label="Phone (optional, with country code)" type="tel" inputMode="tel" placeholder="+263 77 123 4567" hint={data.contact.nextOfKinPhone.trim() ? <PhoneHint value={data.contact.nextOfKinPhone} /> : undefined} value={data.contact.nextOfKinPhone} onChange={(v) => edit((d) => void (d.contact.nextOfKinPhone = v))} />
-              </Section>
-            </>
-          )}
-
-          {step === 'program' && (
-            <>
-              <Section title="Where and what you want to study">
-                <SelectField
-                  label="Destination country"
-                  required
-                  error={errors['program.destinationcountry']}
-                  options={destinations.map((c) => ({ value: c, label: c }))}
-                  value={data.program.destinationCountry}
-                  onChange={(e) => edit((d) => void (d.program.destinationCountry = e.target.value as typeof d.program.destinationCountry))}
-                />
-                <SelectField
-                  label="Program level"
-                  required
-                  error={errors['program.programlevel']}
-                  options={programLevels}
-                  value={data.program.programLevel}
-                  onChange={(e) => edit((d) => void (d.program.programLevel = e.target.value as typeof d.program.programLevel))}
-                />
-                <T errors={errors} path="program.startyear" label="Year you want to start" required type="number" inputMode="numeric" min={thisYear} max={thisYear + 10} value={data.program.startYear} onChange={(v) => edit((d) => void (d.program.startYear = v))} />
-                <SelectField
-                  label="When do you want to start?"
-                  required
-                  error={errors['program.startterm']}
-                  options={startTerms}
-                  value={data.program.startTerm}
-                  onChange={(e) => edit((d) => void (d.program.startTerm = e.target.value as typeof d.program.startTerm))}
-                />
-              </Section>
-              <Section title="Institutions" hint="List up to 5 universities or colleges, in order of preference." error={errors['program.institutions']} columns="sm:grid-cols-1">
-                {data.program.institutions.map((value, i) => (
-                  <T key={i} errors={errors} path={`program.institutions.${i}`} label={`Institution ${i + 1}`} required={i === 0} value={value} onChange={(v) => edit((d) => void (d.program.institutions[i] = v))} />
-                ))}
-              </Section>
-              <Section title="Program choices" hint="Up to 2 programmes you want to study." error={errors['program.programchoices']} columns="sm:grid-cols-1">
-                {data.program.programChoices.map((value, i) => (
-                  <T key={i} errors={errors} path={`program.programchoices.${i}`} label={`Program choice ${i + 1}`} required={i === 0} value={value} onChange={(v) => edit((d) => void (d.program.programChoices[i] = v))} />
-                ))}
-              </Section>
-            </>
-          )}
-
-          {step === 'academic' && (
-            <>
-              <p className="text-sm text-muted-foreground">
-                {!level
-                  ? 'Choose your program level on the previous step so we know which sections to ask for.'
-                  : level === 'Postgraduate'
-                    ? 'For a postgraduate program, list the colleges or universities you have attended. High schools are optional.'
-                    : 'List the high schools you have attended. Post-secondary study is optional.'}
-              </p>
-              <Section
-                title="High schools attended, most recent first"
-                hint="Up to 2 entries."
-                error={errors['academic.highschools']}
-                columns="sm:grid-cols-1"
-              >
-                {data.academic.highSchools.map((h, i) => {
-                  const p = `academic.highschools.${i}`
-                  return (
-                    <Entry key={i} title={`High school ${i + 1}`}>
-                      <T errors={errors} path={`${p}.name`} label="Name" value={h.name} onChange={(v) => edit((d) => void (d.academic.highSchools[i].name = v))} />
-                      <T errors={errors} path={`${p}.provincecountry`} label="Province, Country" value={h.provinceCountry} onChange={(v) => edit((d) => void (d.academic.highSchools[i].provinceCountry = v))} />
-                      <T errors={errors} path={`${p}.started`} label="Started" type="month" value={h.started} onChange={(v) => edit((d) => void (d.academic.highSchools[i].started = v))} />
-                      <T errors={errors} path={`${p}.completed`} label="Completed (leave empty if still attending)" type="month" value={h.completed} onChange={(v) => edit((d) => void (d.academic.highSchools[i].completed = v))} />
-                      <SelectField
-                        label="Current or completed grade"
-                        error={errors[`${p}.grade`]}
-                        options={highSchoolGrades}
-                        value={h.grade}
-                        onChange={(e) => edit((d) => void (d.academic.highSchools[i].grade = e.target.value as typeof h.grade))}
-                      />
-                    </Entry>
-                  )
-                })}
-              </Section>
-              <Section title="Post-secondary institutions attended, most recent first" hint="Up to 3 entries." error={errors['academic.postsecondary']} columns="sm:grid-cols-1">
-                {data.academic.postSecondary.map((c, i) => {
-                  const p = `academic.postsecondary.${i}`
-                  return (
-                    <Entry key={i} title={`Institution ${i + 1}`}>
-                      <T errors={errors} path={`${p}.institution`} label="Institution" value={c.institution} onChange={(v) => edit((d) => void (d.academic.postSecondary[i].institution = v))} />
-                      <T errors={errors} path={`${p}.provincecountry`} label="Province, Country" value={c.provinceCountry} onChange={(v) => edit((d) => void (d.academic.postSecondary[i].provinceCountry = v))} />
-                      <T errors={errors} path={`${p}.started`} label="Started" type="month" value={c.started} onChange={(v) => edit((d) => void (d.academic.postSecondary[i].started = v))} />
-                      <T errors={errors} path={`${p}.completed`} label="Completed (leave empty if still attending)" type="month" value={c.completed} onChange={(v) => edit((d) => void (d.academic.postSecondary[i].completed = v))} />
-                      <T errors={errors} path={`${p}.credentialawarded`} label="Credential awarded" value={c.credentialAwarded} onChange={(v) => edit((d) => void (d.academic.postSecondary[i].credentialAwarded = v))} />
-                      <T errors={errors} path={`${p}.credentialawardedon`} label="Date credential awarded" type="month" value={c.credentialAwardedOn} onChange={(v) => edit((d) => void (d.academic.postSecondary[i].credentialAwardedOn = v))} />
-                    </Entry>
-                  )
-                })}
-              </Section>
-            </>
-          )}
+          {step !== 'sign' && <FormFields step={step} data={data} errors={errors} edit={edit} />}
 
           {step === 'sign' && (
             <>
@@ -420,10 +299,25 @@ function Wizard({ form }: { form: ApplicationFormResult }) {
                     I have read the declaration and agree to it. I understand that signing locks this form.
                   </Label>
                 </div>
-                <T errors={{}} path="signer" label="Type your full name" required autoComplete="name" value={signerName} onChange={setSignerName} placeholder={`${data.personal.firstName} ${data.personal.lastName}`.trim()} />
+                <T
+                  errors={{}}
+                  path="signer"
+                  label="Type your full name"
+                  required
+                  autoComplete="name"
+                  value={signerName}
+                  onChange={setSignerName}
+                  placeholder={`${data.personal.firstName} ${data.personal.lastName}`.trim()}
+                />
                 <div className="grid gap-1.5">
                   <Label>Draw your signature</Label>
-                  <SignaturePad onChange={(v) => { setSignature(v); setSignError(undefined) }} error={signError} />
+                  <SignaturePad
+                    onChange={(v) => {
+                      setSignature(v)
+                      setSignError(undefined)
+                    }}
+                    error={signError}
+                  />
                 </div>
               </section>
             </>
@@ -451,31 +345,12 @@ function Wizard({ form }: { form: ApplicationFormResult }) {
         </CardContent>
       </Card>
       <p className="text-center text-xs text-muted-foreground">
-        Questions? <Link to="/portal" className="underline">Back to your home page</Link>
+        Questions?{' '}
+        <Link to="/portal" className="underline">
+          Back to your home page
+        </Link>
       </p>
     </>
-  )
-}
-
-function Section({ title, hint, error, columns = 'sm:grid-cols-2', children }: { title: string; hint?: string; error?: string; columns?: string; children: React.ReactNode }) {
-  return (
-    <section className="grid gap-3">
-      <div>
-        <h2 className="text-lg font-semibold text-ink">{title}</h2>
-        {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
-        {error && <p className="mt-1 text-sm text-destructive">{error}</p>}
-      </div>
-      <div className={`grid gap-4 ${columns}`}>{children}</div>
-    </section>
-  )
-}
-
-function Entry({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <fieldset className="rounded-xl border p-4">
-      <legend className="px-1 text-sm font-medium text-ink">{title}</legend>
-      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
-    </fieldset>
   )
 }
 

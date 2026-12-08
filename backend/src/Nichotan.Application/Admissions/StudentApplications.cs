@@ -74,7 +74,7 @@ internal static class StudentApplications
         var results = new List<MyAdmissionResult>();
         foreach (var r in rows)
         {
-            var sendable = r.Status is AdmissionStatus.Draft or AdmissionStatus.DocumentsRequired;
+            var sendable = !r.NotChosenYet && (r.Status is AdmissionStatus.Draft or AdmissionStatus.DocumentsRequired);
             IReadOnlyList<string> blockers = [];
             if (sendable) blockers = (await Slots.ChecklistAsync(db, r.Id, cancellationToken)).Gaps.MissingNames.Select(Blocker).ToList();
             results.Add(new MyAdmissionResult(
@@ -91,7 +91,8 @@ internal static class StudentApplications
                     : null,
                 CanUploadOfferLetter: AdmissionWorkflow.AcceptsOfferLetter(r.Status),
                 OfferLetter: docs.GetValueOrDefault((r.Id, DocumentPurpose.OfferLetter)) is { } letter ? new MyFile(letter.DocumentId, letter.FileName) : null,
-                OfferLetterTypeId: offerLetterTypeId));
+                OfferLetterTypeId: offerLetterTypeId,
+                NotChosenYet: r.NotChosenYet));
         }
 
         return results;

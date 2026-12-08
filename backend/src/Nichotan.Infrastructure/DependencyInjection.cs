@@ -79,6 +79,16 @@ public static class DependencyInjection
         }
         services.AddScoped<DbInitializer>();
         services.AddSingleton<IApplicationFormPdf, ApplicationFormPdf>();
+        // Reading paper form scans (BR-4.22) is optional: without an endpoint, staff enter the answers by hand.
+        services.Configure<DocumentReadingOptions>(configuration.GetSection("DocumentReading"));
+        if (!string.IsNullOrWhiteSpace(configuration["DocumentReading:Endpoint"]))
+        {
+            services.AddSingleton<IFormScanReader, AzureFormScanReader>();
+        }
+        else
+        {
+            services.AddSingleton<IFormScanReader, NoFormScanReader>();
+        }
         return services;
     }
 }

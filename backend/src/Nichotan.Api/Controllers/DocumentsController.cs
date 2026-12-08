@@ -28,6 +28,9 @@ public class UploadDocumentForm
     /// <summary>For a document that holds several files: which file this replaces. Leave it out to add another.</summary>
     public int? Position { get; set; }
 
+    /// <summary>For a shared document: the applications to link it to (repeat the field). Left out, every open application that asks for it.</summary>
+    public List<Guid>? LinkTo { get; set; }
+
     public IFormFile? File { get; set; }
 }
 
@@ -109,8 +112,20 @@ public class DocumentsController(ISender sender) : ControllerBase
     {
         if (form.File is null || form.File.Length == 0) throw new Nichotan.Domain.Common.DomainException("Choose a file to upload.");
         await using var content = form.File.OpenReadStream();
-        return await sender.Send(new UploadDocumentCommand(form.CandidateId, form.DocumentTypeId, form.ApplicationId, form.ExpiresOn, form.File.FileName, content, form.Position), cancellationToken);
+        return await sender.Send(new UploadDocumentCommand(form.CandidateId, form.DocumentTypeId, form.ApplicationId, form.ExpiresOn, form.File.FileName, content, form.Position, form.LinkTo), cancellationToken);
     }
+
+    /// <summary>Links a shared document (passport, academic records) to another of the student's applications.</summary>
+    [Authorize(Policy = Policies.DocumentStaff)]
+    [HttpPut("documents/{id:guid}/links/{applicationId:guid}")]
+    public async Task<DocumentDetail> Link(Guid id, Guid applicationId, CancellationToken cancellationToken) =>
+        await sender.Send(new LinkDocumentCommand(id, applicationId), cancellationToken);
+
+    /// <summary>Takes a shared document off one application. It must stay linked to at least one.</summary>
+    [Authorize(Policy = Policies.DocumentStaff)]
+    [HttpDelete("documents/{id:guid}/links/{applicationId:guid}")]
+    public async Task<DocumentDetail> Unlink(Guid id, Guid applicationId, CancellationToken cancellationToken) =>
+        await sender.Send(new UnlinkDocumentCommand(id, applicationId), cancellationToken);
 
     /// <summary>Takes one file out of a document that holds several. The file stays on record.</summary>
     [Authorize(Policy = Policies.CandidateOrStaff)]

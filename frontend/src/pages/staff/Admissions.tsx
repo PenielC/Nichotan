@@ -21,9 +21,21 @@ import { OutcomeCard } from '@/pages/staff/Outcomes'
 import { TasksCard } from '@/pages/staff/Tasks'
 import { VisaCaseCard } from '@/pages/staff/Visas'
 import { Checkbox } from '@/components/ui/checkbox'
-import { applicantLevelLabel, destinations } from '@/lib/application'
+import { applicantLevelLabel, destinations, type ApplicationFormResult } from '@/lib/application'
 import { admissionsRoles, hasAnyRole, useAuth } from '@/lib/auth'
-import { allStatuses, dayText, intakeText, statusLabel, todayIso, type AdmissionDetail, type AdmissionStatus, type AdmissionSummary, type Institution, type Programme } from '@/lib/admissions'
+import {
+  allStatuses,
+  dayText,
+  intakeText,
+  schoolName,
+  statusLabel,
+  todayIso,
+  type AdmissionDetail,
+  type AdmissionStatus,
+  type AdmissionSummary,
+  type Institution,
+  type Programme,
+} from '@/lib/admissions'
 import { formatDateTime, formatDate } from '@/lib/format'
 
 const pageSize = 25
@@ -38,9 +50,7 @@ function useRoles() {
   }
 }
 
-const ManualNote = () => (
-  <p className="text-xs text-muted-foreground">Statuses are entered by staff from the school’s own portal or emails. They aren’t synced with any institution.</p>
-)
+const ManualNote = () => <p className="text-xs text-muted-foreground">Statuses are entered by staff from the school’s own portal or emails. They aren’t synced with any institution.</p>
 
 // ─────────────────────────── Pipeline list ───────────────────────────
 
@@ -55,7 +65,14 @@ export function AdmissionList() {
 
   const setFilters = (next: Record<string, string | number>) => {
     const merged: Record<string, string | number> = { search, status, country, page: 1, ...next }
-    setParams(Object.fromEntries(Object.entries(merged).filter(([k, v]) => v && !(k === 'page' && v === 1)).map(([k, v]) => [k, String(v)])), { replace: true })
+    setParams(
+      Object.fromEntries(
+        Object.entries(merged)
+          .filter(([k, v]) => v && !(k === 'page' && v === 1))
+          .map(([k, v]) => [k, String(v)]),
+      ),
+      { replace: true },
+    )
   }
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -83,8 +100,22 @@ export function AdmissionList() {
               <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search candidate, institution or programme" className="h-10 pl-9" maxLength={100} />
             </label>
-            <SelectField label="Status" className="w-56" placeholder="All statuses" options={allStatuses.map((s) => ({ value: s, label: statusLabel[s] }))} value={status} onChange={(e) => setFilters({ status: e.target.value })} />
-            <SelectField label="Country" className="w-36" placeholder="All" options={destinations.map((c) => ({ value: c, label: c }))} value={country} onChange={(e) => setFilters({ country: e.target.value })} />
+            <SelectField
+              label="Status"
+              className="w-56"
+              placeholder="All statuses"
+              options={allStatuses.map((s) => ({ value: s, label: statusLabel[s] }))}
+              value={status}
+              onChange={(e) => setFilters({ status: e.target.value })}
+            />
+            <SelectField
+              label="Country"
+              className="w-36"
+              placeholder="All"
+              options={destinations.map((c) => ({ value: c, label: c }))}
+              value={country}
+              onChange={(e) => setFilters({ country: e.target.value })}
+            />
           </div>
           <ManualNote />
 
@@ -93,7 +124,9 @@ export function AdmissionList() {
           ) : !list.data ? (
             <Skeleton className="h-64" />
           ) : list.data.items.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">{search || status || country ? 'No applications match these filters.' : 'No applications yet. Add them from a candidate’s record.'}</p>
+            <p className="py-10 text-center text-sm text-muted-foreground">
+              {search || status || country ? 'No applications match these filters.' : 'No applications yet. Add them from a candidate’s record.'}
+            </p>
           ) : (
             <Table>
               <TableHeader>
@@ -114,10 +147,8 @@ export function AdmissionList() {
                       </Link>
                     </TableCell>
                     <TableCell>
-                      {a.institutionName}
-                      <div className="text-xs text-muted-foreground">
-                        {a.programmeName} · {a.country}
-                      </div>
+                      {schoolName(a)}
+                      <div className="text-xs text-muted-foreground">{a.notChosenYet ? 'Started by an upload' : `${a.programmeName} · ${a.country}`}</div>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">{intakeText(a.intakeTerm, a.intakeYear)}</TableCell>
                     <TableCell>
@@ -182,11 +213,13 @@ export function AdmissionPage() {
           </Link>
         </Button>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-ink">{a.institutionName}</h1>
+          <h1 className="text-2xl font-bold text-ink">{schoolName(a)}</h1>
           <AdmissionStatusBadge status={a.status} />
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          {a.programmeName} · {applicantLevelLabel[a.level]} · {a.country} · {intakeText(a.intakeTerm, a.intakeYear)}
+          {a.notChosenYet
+            ? `Started by the student’s first upload${a.level ? ` · ${applicantLevelLabel[a.level]}` : ''}. Add an application for this student to choose the school: it fills this one in, documents and all.`
+            : `${a.programmeName} · ${a.level ? applicantLevelLabel[a.level] : ''} · ${a.country} · ${intakeText(a.intakeTerm, a.intakeYear)}`}
         </p>
       </div>
       <ManualNote />
@@ -287,7 +320,17 @@ export function AdmissionPage() {
   )
 }
 
-function MoveDialog({ detail, move, onClose, onDone }: { detail: AdmissionDetail; move: { status: AdmissionStatus; noteRequired: boolean }; onClose: () => void; onDone: (d: AdmissionDetail) => void }) {
+function MoveDialog({
+  detail,
+  move,
+  onClose,
+  onDone,
+}: {
+  detail: AdmissionDetail
+  move: { status: AdmissionStatus; noteRequired: boolean }
+  onClose: () => void
+  onDone: (d: AdmissionDetail) => void
+}) {
   const submitting = move.status === 'SubmittedToInstitution'
   const [date, setDate] = useState(todayIso)
   const [note, setNote] = useState('')
@@ -343,7 +386,14 @@ function MoveDialog({ detail, move, onClose, onDone }: { detail: AdmissionDetail
               </AlertDescription>
             </Alert>
           )}
-          <Field label={submitting ? 'Date submitted on the school’s portal' : 'Date it happened'} type="date" max={todayIso()} value={date} onChange={(e) => setDate(e.target.value)} hint="Use the day it happened, even if you’re recording it later." />
+          <Field
+            label={submitting ? 'Date submitted on the school’s portal' : 'Date it happened'}
+            type="date"
+            max={todayIso()}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            hint="Use the day it happened, even if you’re recording it later."
+          />
           {submitting && (
             <>
               <Field label="School’s reference (optional)" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />
@@ -352,7 +402,14 @@ function MoveDialog({ detail, move, onClose, onDone }: { detail: AdmissionDetail
           )}
           <div className="grid gap-1.5">
             <Label htmlFor="move-note">Note{move.noteRequired ? <span className="text-destructive"> *</span> : ' (optional)'}</Label>
-            <textarea id="move-note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={2000} className="w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
+            <textarea
+              id="move-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={3}
+              maxLength={2000}
+              className="w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            />
           </div>
           <FormError message={save.error ? message(save.error) : null} />
         </div>
@@ -389,11 +446,26 @@ function CorrectDialog({ detail, onClose, onDone }: { detail: AdmissionDetail; o
           <DialogDescription>Use this only for a status that was recorded wrongly. The earlier entry stays in the history, with your correction after it.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
-          <SelectField label="Correct status" required options={allStatuses.filter((s) => s !== detail.summary.status).map((s) => ({ value: s, label: statusLabel[s] }))} value={to} onChange={(e) => setTo(e.target.value)} />
+          <SelectField
+            label="Correct status"
+            required
+            options={allStatuses.filter((s) => s !== detail.summary.status).map((s) => ({ value: s, label: statusLabel[s] }))}
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+          />
           <Field label="Date it applies from" type="date" max={todayIso()} value={date} onChange={(e) => setDate(e.target.value)} />
           <div className="grid gap-1.5">
-            <Label htmlFor="correct-note">What is being corrected? <span className="text-destructive">*</span></Label>
-            <textarea id="correct-note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={2000} className="w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
+            <Label htmlFor="correct-note">
+              What is being corrected? <span className="text-destructive">*</span>
+            </Label>
+            <textarea
+              id="correct-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={3}
+              maxLength={2000}
+              className="w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            />
           </div>
           <FormError message={save.error ? message(save.error) : null} />
         </div>
@@ -480,10 +552,8 @@ export function CandidateAdmissionsCard({ candidateId }: { candidateId: string }
                 <li key={a.id}>
                   <Link to={`/staff/admissions/${a.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5 hover:bg-accent/40">
                     <span className="min-w-0 text-sm">
-                      <span className="font-medium text-ink">{a.institutionName}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {a.programmeName} · {intakeText(a.intakeTerm, a.intakeYear)}
-                      </span>
+                      <span className="font-medium text-ink">{schoolName(a)}</span>
+                      <span className="block text-xs text-muted-foreground">{a.notChosenYet ? 'Started by an upload' : `${a.programmeName} · ${intakeText(a.intakeTerm, a.intakeYear)}`}</span>
                     </span>
                     <AdmissionStatusBadge status={a.status} />
                   </Link>
@@ -512,6 +582,27 @@ function AddApplicationDialog({ candidateId, onClose }: { candidateId: string; o
   })
   const programme = programmes.data?.find((p) => p.id === programmeId)
 
+  // What the student wrote on their form (online or on paper), so staff open applications from their choices (BR-4.21).
+  // Shares the record's cached form; opening it is audited there.
+  const form = useQuery({ queryKey: ['application-forms', candidateId], queryFn: () => get<ApplicationFormResult>(`/api/application-forms/${candidateId}`), refetchOnWindowFocus: false, retry: false })
+  const choices = form.data?.data.program
+  const wanted = (choices?.institutions ?? []).filter((n): n is string => !!n?.trim())
+  const programmesWanted = (choices?.programChoices ?? []).filter((n): n is string => !!n?.trim())
+  const norm = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+  const matchOf = (name: string) => (institutions.data ?? []).find((i) => norm(i.name) === norm(name) || norm(i.name).includes(norm(name)) || norm(name).includes(norm(i.name)))
+  const pickProgramme = (id: string) => {
+    setProgrammeId(id)
+    // The intake on the form, when this programme offers it.
+    const p = programmes.data?.find((x) => x.id === id)
+    const term = choices?.startTerm
+    const year = choices?.startYear
+    setIntake(p && term && year && p.intakes.some((i) => i.term === term && String(i.year) === String(year)) ? `${term}|${year}` : '')
+  }
+
   const create = useMutation({
     mutationFn: () => {
       const [term, year] = intake.split('|')
@@ -532,6 +623,42 @@ function AddApplicationDialog({ candidateId, onClose }: { candidateId: string; o
           <DialogDescription>Choose the institution, programme and intake. Add them to the directory first if they’re missing.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
+          {wanted.length > 0 && (
+            <div className="grid gap-2 rounded-lg bg-accent/50 p-3 text-sm">
+              <p className="font-medium text-ink">On their application form</p>
+              <div className="flex flex-wrap gap-1.5">
+                {wanted.map((name) => {
+                  const match = matchOf(name)
+                  return match ? (
+                    <Button
+                      key={name}
+                      type="button"
+                      size="sm"
+                      variant={institutionId === match.id ? 'default' : 'outline'}
+                      onClick={() => {
+                        setInstitutionId(match.id)
+                        setProgrammeId('')
+                        setIntake('')
+                      }}
+                    >
+                      {name}
+                    </Button>
+                  ) : (
+                    <Badge key={name} variant="outline" title="Not in the directory yet. Add it there first.">
+                      {name} · not in the directory
+                    </Badge>
+                  )
+                })}
+              </div>
+              {(programmesWanted.length > 0 || choices?.startTerm) && (
+                <p className="text-xs text-muted-foreground">
+                  {programmesWanted.length > 0 ? `Programmes: ${programmesWanted.join(', ')}` : ''}
+                  {programmesWanted.length > 0 && choices?.startTerm ? ' · ' : ''}
+                  {choices?.startTerm ? `Start: ${choices.startTerm} ${choices.startYear ?? ''}` : ''}
+                </p>
+              )}
+            </div>
+          )}
           <SelectField
             label="Institution"
             required
@@ -549,10 +676,7 @@ function AddApplicationDialog({ candidateId, onClose }: { candidateId: string; o
             disabled={!institutionId}
             options={(programmes.data ?? []).map((p) => ({ value: p.id, label: `${p.name} · ${applicantLevelLabel[p.level]}` }))}
             value={programmeId}
-            onChange={(e) => {
-              setProgrammeId(e.target.value)
-              setIntake('')
-            }}
+            onChange={(e) => pickProgramme(e.target.value)}
           />
           <SelectField
             label="Intake"

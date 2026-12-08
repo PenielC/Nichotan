@@ -49,6 +49,12 @@ export interface FormVersionSummary {
   submittedAtUtc: string
   signerName: string
   contentHash: string
+  /** "Native" when drawn online; "Paper" when signed on paper and entered by staff. */
+  provider: string
+  /** When it was signed. For a paper form, the date written on it. */
+  signedAtUtc: string | null
+  /** For a paper form, the scan of the signed original. */
+  scanDocumentId: string | null
 }
 
 export interface ApplicationFormResult {
@@ -65,6 +71,8 @@ export interface ApplicationFormResult {
   declarationVersion: string
   declarationText: string
   versions: FormVersionSummary[]
+  /** Last saved by staff for the student, not by the student (BR-4.23). */
+  draftSavedByStaff?: boolean
 }
 
 export interface FormVersionResult {
@@ -330,6 +338,76 @@ export function stepOf(path: string): FormStep {
 /** The server names fields like "Academic.HighSchools[0].Name"; the form keys them like "academic.highschools.0.name". */
 export function normaliseServerErrors(errors: Record<string, string[]>): FormErrors {
   const out: FormErrors = {}
-  for (const [key, messages] of Object.entries(errors)) out[key.replace(/\[(\d+)\]/g, '.$1').replace(/^data\./i, '').toLowerCase()] = messages[0]
+  for (const [key, messages] of Object.entries(errors))
+    out[
+      key
+        .replace(/\[(\d+)\]/g, '.$1')
+        .replace(/^data\./i, '')
+        .toLowerCase()
+    ] = messages[0]
   return out
+}
+
+/** The value at a lower-case path such as "academic.highschools.0.name", matched case-insensitively. */
+export function valueAt(data: unknown, path: string): string {
+  let current: unknown = data
+  for (const part of path.split('.')) {
+    if (current === null || current === undefined) return ''
+    if (Array.isArray(current)) current = current[Number(part)]
+    else if (typeof current === 'object') {
+      const key = Object.keys(current as object).find((k) => k.toLowerCase() === part)
+      current = key ? (current as Record<string, unknown>)[key] : undefined
+    } else return ''
+  }
+  return typeof current === 'string' || typeof current === 'number' ? String(current) : ''
+}
+
+/** Sets a string at a lower-case path that already exists in the form state (lists are padded to their full size). */
+function setAt(data: unknown, path: string, value: string): boolean {
+  const parts = path.split('.')
+  let current: unknown = data
+  for (const [i, part] of parts.entries()) {
+    if (current === null || typeof current !== 'object') return false
+    const container = current as Record<string, unknown>
+    const key = Array.isArray(current) ? (Number(part) < current.length ? part : undefined) : Object.keys(container).find((k) => k.toLowerCase() === part)
+    if (key === undefined) return false
+    if (i === parts.length - 1) {
+      if (typeof container[key] !== 'string') return false
+      container[key] = value
+      return true
+    }
+    current = container[key]
+  }
+  return false
+}
+
+/** One answer read from a scan, and how sure the reader was (0 to 1; null when it doesn't say). */
+export interface ScanAnswer {
+  path: string
+  confidence: number | null
+}
+
+export interface FormScanResult {
+  data: ServerFormData
+  answers: ScanAnswer[]
+}
+
+/** Below this, the reader's guess is flagged as unsure. */
+export const scanConfidenceFloor = 0.8
+
+/**
+ * Fills the empty fields with what was read from a scan (BR-4.22). Answers already typed are never replaced.
+ * Returns the new form and a note for each field filled, so staff know to check it against the paper.
+ */
+export function mergeScan(current: ApplicationFormData, scan: FormScanResult): { data: ApplicationFormData; notes: Record<string, string> } {
+  const read = toFormState(scan.data)
+  const next = structuredClone(current)
+  const notes: Record<string, string> = {}
+  for (const { path, confidence } of scan.answers) {
+    const value = valueAt(read, path)
+    if (!value.trim() || valueAt(next, path).trim()) continue
+    if (!setAt(next, path, value)) continue
+    notes[path] = confidence !== null && confidence < scanConfidenceFloor ? 'Read from the scan, but unclear. Check it carefully.' : 'Read from the scan. Check it against the paper.'
+  }
+  return { data: next, notes }
 }

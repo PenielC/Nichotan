@@ -43,9 +43,11 @@ public partial class GetCandidateTimelineHandler(IAppDbContext db, ICurrentUser 
 
         // Admission applications: each move, and the offer and acceptance records.
         var applications = await (from a in db.AdmissionApplications.AsNoTracking()
-                                  join i in db.Institutions.AsNoTracking() on a.InstitutionId equals i.Id
+                                  join i in db.Institutions.AsNoTracking() on a.InstitutionId equals (Guid?)i.Id into institutions
+                                  from i in institutions.DefaultIfEmpty()
                                   where a.CandidateId == id
-                                  select new { a.Id, School = i.Name }).ToListAsync(cancellationToken);
+                                  // Started by an upload, before a school was chosen (BR-6.21).
+                                  select new { a.Id, School = i == null ? "Application (school not chosen yet)" : i.Name }).ToListAsync(cancellationToken);
         var applicationIds = applications.Select(a => a.Id).ToList();
         var school = applications.ToDictionary(a => a.Id, a => a.School);
         var moves = await db.AdmissionStatusEvents.AsNoTracking().Where(e => applicationIds.Contains(e.ApplicationId)).ToListAsync(cancellationToken);

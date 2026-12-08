@@ -83,4 +83,5 @@ public static class LinkLifetimes
     public static readonly TimeSpan EmailVerification = TimeSpan.FromHours(48);
     public static readonly TimeSpan PasswordReset = TimeSpan.FromHours(1);
     public static readonly TimeSpan StaffInvitation = TimeSpan.FromHours(72);
+    public static readonly TimeSpan StudentInvitation = TimeSpan.FromHours(72);
 }

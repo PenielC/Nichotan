@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ChevronLeft, ChevronRight, Search } from 'lucide-react'
-import { FormError } from '@/components/form'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Mail, Search, UserPlus } from 'lucide-react'
+import { toast } from 'sonner'
+import { Field, FormError, PasswordField } from '@/components/form'
+import { passwordRule } from '@/lib/form-errors'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -14,7 +19,7 @@ import { TimelineCard } from '@/components/timeline'
 import { CandidateAdmissionsCard } from '@/pages/staff/Admissions'
 import { TasksCard } from '@/pages/staff/Tasks'
 import { CandidateDocumentsCard } from '@/pages/staff/Documents'
-import { ApiError, get, query, type CandidateProfile, type CandidateSummary, type Paged } from '@/lib/api'
+import { ApiError, get, post, query, type CandidateProfile, type CandidateSummary, type Paged } from '@/lib/api'
 import { formatDate, formatDateTime } from '@/lib/format'
 
 const pageSize = 25
@@ -41,10 +46,20 @@ export function CandidateList() {
   })
   const pages = list.data ? Math.max(1, Math.ceil(list.data.total / pageSize)) : 1
   const goTo = (p: number) => setParams({ ...(search ? { search } : {}), page: String(p) })
+  const [adding, setAdding] = useState(false)
 
   return (
     <>
-      <PageHeader title="Candidates" description="Everyone who has registered on the candidate portal." />
+      <PageHeader
+        title="Candidates"
+        description="Everyone who has registered on the candidate portal, and walk-ins staff have added."
+        actions={
+          <Button onClick={() => setAdding(true)}>
+            <UserPlus /> Add a walk-in student
+          </Button>
+        }
+      />
+      {adding && <WalkInDialog onClose={() => setAdding(false)} onCreated={(id) => navigate(`/staff/candidates/${id}`)} />}
       <Card>
         <CardContent className="grid gap-4">
           <label className="relative max-w-md">
@@ -138,6 +153,7 @@ export function CandidateDetail() {
                 <Detail label="Email" value={candidate.data.email} />
                 <Detail label="Phone" value={candidate.data.phone ?? 'Not given'} />
               </dl>
+              <ResendWelcome candidateId={candidate.data.id} />
             </CardContent>
           </Card>
           <div className="mt-6 grid gap-6">
@@ -159,5 +175,104 @@ function Detail({ label, value }: { label: string; value: string }) {
       <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</dt>
       <dd className="mt-1 text-sm text-ink">{value}</dd>
     </div>
+  )
+}
+
+/** A student who came in with a paper form and has no account (BR-3.9). They're emailed a link to choose a password. */
+function WalkInDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
+  const [password, setPassword] = useState('')
+  // Off by default: staff often set up the form and documents first, and send the link once the student is ready (BR-3.9).
+  const [invite, setInvite] = useState(false)
+  const create = useMutation({
+    mutationFn: () =>
+      post<CandidateProfile>('/api/candidates', {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim(),
+        phone: phone.trim() || null,
+        password: password || null,
+        sendInvitation: invite,
+      }),
+    onSuccess: (c) => {
+      toast.success(
+        invite
+          ? `${c.firstName}’s account is created. They’ve been emailed a link that signs them in.`
+          : `${c.firstName}’s account is created. No email was sent${password ? '; they can sign in with the password you set' : ''}. You can email a sign-in link from their record.`,
+      )
+      onCreated(c.id)
+    },
+  })
+  const fieldErrors = create.error instanceof ApiError ? create.error.fieldErrors : {}
+  const fieldError = (name: string) => Object.entries(fieldErrors).find(([k]) => k.toLowerCase() === name.toLowerCase())?.[1]?.[0]
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && !create.isPending && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Add a walk-in student</DialogTitle>
+          <DialogDescription>
+            For a student who has no account yet. Next, fill in their application form and upload their documents on their record. They sign in with the password you set here, or with the emailed
+            link.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="First name" required value={firstName} onChange={(e) => setFirstName(e.target.value)} error={fieldError('firstName')} />
+          <Field label="Last or family name" required value={lastName} onChange={(e) => setLastName(e.target.value)} error={fieldError('lastName')} />
+          <Field label="Email" required type="email" className="sm:col-span-2" value={email} onChange={(e) => setEmail(e.target.value)} error={fieldError('email')} />
+          <Field
+            label="Phone (optional, with country code)"
+            type="tel"
+            className="sm:col-span-2"
+            placeholder="+263 77 123 4567"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            error={fieldError('phone')}
+          />
+          <div className="sm:col-span-2">
+            <PasswordField
+              label="Password (optional)"
+              autoComplete="new-password"
+              hint={`${passwordRule} Give it to the student in person, never by email or WhatsApp.`}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              error={fieldError('password')}
+            />
+          </div>
+          <div className="flex items-start gap-3 sm:col-span-2">
+            <Checkbox id="walk-in-invite" checked={invite} onCheckedChange={(v) => setInvite(v === true)} className="mt-0.5" />
+            <Label htmlFor="walk-in-invite" className="leading-snug font-normal">
+              Email them a link that signs them straight in. Leave it unticked to send it later from their record.
+            </Label>
+          </div>
+        </div>
+        <FormError message={create.error && Object.keys(fieldErrors).length === 0 ? (create.error instanceof ApiError ? create.error.message : 'Something went wrong. Please try again.') : null} />
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={create.isPending}>
+            Cancel
+          </Button>
+          <Button onClick={() => create.mutate()} disabled={!firstName.trim() || !lastName.trim() || !email.trim() || create.isPending}>
+            {create.isPending && <Loader2 className="animate-spin" />} Create account
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Emails the student a fresh link that signs them straight in (BR-3.9). */
+function ResendWelcome({ candidateId }: { candidateId: string }) {
+  const resend = useMutation({
+    mutationFn: () => post(`/api/candidates/${candidateId}/resend-invitation`),
+    onSuccess: () => toast.success('A sign-in link has been emailed to the student.'),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.'),
+  })
+  return (
+    <Button variant="ghost" size="sm" className="mt-4 -ml-2" onClick={() => resend.mutate()} disabled={resend.isPending} title="The link signs the student straight in. It works once.">
+      <Mail /> Email a sign-in link
+    </Button>
   )
 }

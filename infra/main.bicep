@@ -114,6 +114,18 @@ var certificateResourceId = empty(customDomainCertificateId)
 @allowed(['Standard_LRS', 'Standard_ZRS', 'Standard_GRS'])
 param storageSku string = 'Standard_ZRS'
 
+@description('Create the Azure AI Document Intelligence resource that reads scanned paper application forms (BR-4.22). Off: staff type paper forms in by hand.')
+param deployDocumentReading bool = true
+
+@description('Region for Document Intelligence. Defaults to the main region; choose another only if that one does not offer the service. Scans are processed there.')
+param documentReadingLocation string = location
+
+@description('Optional: the Entra object id of a developer (or group) allowed to call Document Intelligence from their own machine with "az login", for local testing.')
+param documentReadingDeveloperPrincipalId string = ''
+
+@allowed(['User', 'Group'])
+param documentReadingDeveloperPrincipalType string = 'User'
+
 @description('PostgreSQL compute size and disk.')
 param postgresSkuName string = 'Standard_B1ms'
 param postgresStorageGb int = 32
@@ -218,6 +230,42 @@ resource blobDelegator 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
     principalType: 'ServicePrincipal'
   }
 }
+
+// ---------------------------------------------------------------- document reading (scanned paper forms, BR-4.22)
+// Keys are switched off: the API signs in with its managed identity, a developer with "az login". Nothing secret to store or rotate.
+resource documentReading 'Microsoft.CognitiveServices/accounts@2024-10-01' = if (deployDocumentReading) {
+  name: '${namePrefix}-docread-${unique}'
+  location: documentReadingLocation
+  tags: tags
+  kind: 'FormRecognizer'
+  sku: { name: 'S0' }
+  properties: {
+    customSubDomainName: toLower('${namePrefix}-docread-${unique}')
+    disableLocalAuth: true
+    publicNetworkAccess: 'Enabled'
+  }
+}
+
+var cognitiveServicesUserRole = 'a97b65f3-24c7-4388-baec-2e87135dc908'
+resource documentReadingApi 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (deployDocumentReading) {
+  name: guid(resourceGroup().id, 'docread', identity.id, cognitiveServicesUserRole)
+  scope: documentReading
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', cognitiveServicesUserRole)
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+resource documentReadingDeveloper 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (deployDocumentReading && !empty(documentReadingDeveloperPrincipalId)) {
+  name: guid(resourceGroup().id, 'docread', documentReadingDeveloperPrincipalId, cognitiveServicesUserRole)
+  scope: documentReading
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', cognitiveServicesUserRole)
+    principalId: documentReadingDeveloperPrincipalId
+    principalType: documentReadingDeveloperPrincipalType
+  }
+}
+var documentReadingEndpoint = deployDocumentReading ? documentReading!.properties.endpoint : ''
 
 // ---------------------------------------------------------------- database
 resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
@@ -364,6 +412,7 @@ var apiEnv = concat(
     { name: 'Storage__Provider', value: 'AzureBlob' }
     { name: 'Storage__Bucket', value: documentsContainer }
     { name: 'Storage__AzureBlob__ServiceUri', value: storage.properties.primaryEndpoints.blob }
+    { name: 'DocumentReading__Endpoint', value: documentReadingEndpoint }
     // The web app's nginx and Container Apps' own ingress are the two proxies in front of the API.
     { name: 'ForwardedHeaders__ProxyCount', value: '2' }
     { name: 'Bootstrap__MigrateOnStartup', value: 'true' }
@@ -476,3 +525,4 @@ output storageAccount string = storage.name
 output emailSenderDomain string = emailDomain.properties.mailFromSenderDomain
 output apiAppName string = apiAppName
 output webAppName string = webAppName
+output documentReadingEndpoint string = documentReadingEndpoint

@@ -46,12 +46,19 @@ public record DocumentSlot(
     DocumentPurpose Purpose,
     bool NeedsReview = true,
     bool AllowsMultipleFiles = false,
-    IReadOnlyList<SlotFile>? Files = null);
+    IReadOnlyList<SlotFile>? Files = null,
+    IReadOnlyList<SlotLink>? Links = null,
+    Guid? UnlinkedDocumentId = null);
+
+/// <summary>An application a shared document is linked to.</summary>
+public record SlotLink(Guid ApplicationId, string Label);
 
 /// <summary>One file in a document, as it stands now. <see cref="VersionNumber"/> is what downloads and replacements refer to.</summary>
 public record SlotFile(int Position, int VersionNumber, string FileName, long SizeBytes, DateTime UploadedAtUtc, DateOnly? ExpiresOn);
 
-public record DocumentsOverview(Guid CandidateId, IReadOnlyList<DocumentSlot> Slots);
+/// <param name="HasOpenApplication">Documents can only be uploaded once the student has an application to link them to (BR-6.20).</param>
+/// <param name="OpenApplications">The applications a shared document can be linked to now.</param>
+public record DocumentsOverview(Guid CandidateId, IReadOnlyList<DocumentSlot> Slots, bool HasOpenApplication = true, IReadOnlyList<SlotLink>? OpenApplications = null);
 
 public record ChecklistLine(DocumentSlot Slot, ChecklistSource Source, string? Note);
 
@@ -63,7 +70,7 @@ public record DocumentVersionResult(int VersionNumber, string FileName, string C
 
 public record DocumentReviewResult(int VersionNumber, DocumentStatus Decision, string? Note, string? Reviewer, DateTime ReviewedAtUtc);
 
-public record DocumentDetail(Guid Id, Guid CandidateId, Guid DocumentTypeId, string TypeName, Guid? ApplicationId, DocumentStatus Status, int CurrentVersion, IReadOnlyList<DocumentVersionResult> Versions, IReadOnlyList<DocumentReviewResult> Reviews);
+public record DocumentDetail(Guid Id, Guid CandidateId, Guid DocumentTypeId, string TypeName, Guid? ApplicationId, DocumentStatus Status, int CurrentVersion, IReadOnlyList<DocumentVersionResult> Versions, IReadOnlyList<DocumentReviewResult> Reviews, IReadOnlyList<Guid>? LinkedApplicationIds = null);
 
 public record ReviewQueueItem(Guid DocumentId, Guid CandidateId, string CandidateName, string TypeName, DocumentStatus Status, int Version, string FileName, DateTime UploadedAtUtc, int FileCount = 1);
 
@@ -87,7 +94,28 @@ internal static class Slots
 {
     public static string Label(Institution i, Programme p, AdmissionApplication a) => $"{i.Name}: {p.Name} ({a.IntakeTerm} {a.IntakeYear})";
 
-    /// <summary>Matches each wanted slot to the candidate's uploads and returns them in the order the types are listed.</summary>
+    /// <summary>How an application started by an upload is named until its school is chosen (BR-6.21).</summary>
+    public const string NotChosenLabel = "Application (school not chosen yet)";
+
+    /// <summary>The label of each given application, in one query.</summary>
+    public static async Task<Dictionary<Guid, string>> LabelsAsync(IAppDbContext db, IReadOnlyCollection<Guid> applicationIds, CancellationToken cancellationToken)
+    {
+        if (applicationIds.Count == 0) return [];
+        var rows = await (from a in db.AdmissionApplications.AsNoTracking()
+                          where applicationIds.Contains(a.Id)
+                          join i in db.Institutions.AsNoTracking() on a.InstitutionId equals (Guid?)i.Id into institutions
+                          from i in institutions.DefaultIfEmpty()
+                          join p in db.Programmes.AsNoTracking() on a.ProgrammeId equals (Guid?)p.Id into programmes
+                          from p in programmes.DefaultIfEmpty()
+                          select new { a, i, p }).ToListAsync(cancellationToken);
+        return rows.ToDictionary(r => r.a.Id, r => r.i is null || r.p is null ? NotChosenLabel : Label(r.i, r.p, r.a));
+    }
+
+    /// <summary>
+    /// Matches each wanted slot to the candidate's uploads and returns them in the order the types are listed.
+    /// A wanted shared document with an application id is that application's checklist line: it only counts as there when the
+    /// student's document is linked to that application. Without one (the student's own overview), any upload counts.
+    /// </summary>
     public static async Task<List<DocumentSlot>> BuildAsync(IAppDbContext db, Guid candidateId, IReadOnlyList<Wanted> wanted, CancellationToken cancellationToken)
     {
         var types = await db.DocumentTypes.AsNoTracking().ToListAsync(cancellationToken);
@@ -95,24 +123,40 @@ internal static class Slots
         var ids = documents.Select(d => d.Id).ToList();
         var versions = await db.DocumentVersions.AsNoTracking().Where(v => ids.Contains(v.DocumentId)).ToListAsync(cancellationToken);
         var reviews = await db.DocumentReviews.AsNoTracking().Where(r => ids.Contains(r.DocumentId)).ToListAsync(cancellationToken);
+        var links = await db.DocumentLinks.AsNoTracking().Where(l => ids.Contains(l.DocumentId)).ToListAsync(cancellationToken);
+        var labels = await LabelsAsync(db, links.Select(l => l.ApplicationId).Distinct().ToList(), cancellationToken);
         var formSubmitted = await db.ApplicationForms.AsNoTracking().AnyAsync(f => f.CandidateId == candidateId && f.Status == FormStatus.Submitted, cancellationToken);
         var visaOnly = await VisaOnlyTypeIdsAsync(db, cancellationToken);
+
+        IReadOnlyList<SlotLink> LinksOf(Guid documentId) =>
+            links.Where(l => l.DocumentId == documentId && labels.ContainsKey(l.ApplicationId)).Select(l => new SlotLink(l.ApplicationId, labels[l.ApplicationId])).OrderBy(l => l.Label).ToList();
 
         var slots = new List<(int Order, DocumentSlot Slot)>();
         foreach (var w in wanted)
         {
             var type = types.FirstOrDefault(t => t.Id == w.TypeId);
             if (type is null) continue;
-            var doc = documents.FirstOrDefault(d => d.DocumentTypeId == type.Id && d.ApplicationId == (type.Scope == DocumentScope.Application ? w.ApplicationId : null));
+            var shared = type.Scope == DocumentScope.Candidate;
+            var doc = documents.FirstOrDefault(d => d.DocumentTypeId == type.Id && d.ApplicationId == (shared ? null : w.ApplicationId));
+            var hasFiles = doc is not null && DocumentFiles.Live(versions.Where(v => v.DocumentId == doc.Id)).Any();
+
+            // On an application's checklist, the student's passport only counts once it's linked to that application.
+            Guid? unlinked = null;
+            if (shared && hasFiles && w.ApplicationId is { } forApplication && !links.Any(l => l.DocumentId == doc!.Id && l.ApplicationId == forApplication))
+            {
+                unlinked = doc!.Id;
+                hasFiles = false;
+            }
+
             DocumentSlot slot;
             if (type.IsAutomatic)
             {
                 slot = new DocumentSlot(type.Id, type.Name, type.Description, type.Scope, false, true, null, null, w.Required, formSubmitted ? SlotStatus.Accepted : SlotStatus.Missing, null, 0, null, null, null, null, type.Purpose);
             }
-            else if (doc is null || !DocumentFiles.Live(versions.Where(v => v.DocumentId == doc.Id)).Any())
+            else if (!hasFiles || doc is null)
             {
-                // Nothing uploaded, or every file was taken out again.
-                slot = new DocumentSlot(type.Id, type.Name, type.Description, type.Scope, type.TracksExpiry, false, type.Scope == DocumentScope.Application ? w.ApplicationId : null, type.Scope == DocumentScope.Application ? w.ApplicationLabel : null, w.Required, SlotStatus.Missing, null, 0, null, null, null, null, type.Purpose, AllowsMultipleFiles: type.AllowsMultipleFiles, Files: []);
+                // Nothing uploaded, every file was taken out again, or (on a checklist) the student's copy isn't linked here yet.
+                slot = new DocumentSlot(type.Id, type.Name, type.Description, type.Scope, type.TracksExpiry, false, shared ? null : w.ApplicationId, shared ? null : w.ApplicationLabel, w.Required, SlotStatus.Missing, null, 0, null, null, null, null, type.Purpose, AllowsMultipleFiles: type.AllowsMultipleFiles, Files: [], Links: unlinked is { } u ? LinksOf(u) : [], UnlinkedDocumentId: unlinked);
             }
             else
             {
@@ -121,7 +165,8 @@ internal static class Slots
                 var lastReview = reviews.Where(r => r.DocumentId == doc.Id).OrderByDescending(r => r.ReviewedAtUtc).FirstOrDefault();
                 var note = lastReview is { Decision: DocumentStatus.NeedsResubmission } && doc.Status == DocumentStatus.NeedsResubmission ? lastReview.Note : null;
                 slot = new DocumentSlot(type.Id, type.Name, type.Description, type.Scope, type.TracksExpiry, false, doc.ApplicationId, doc.ApplicationId is null ? null : w.ApplicationLabel, w.Required,
-                    (SlotStatus)(int)(doc.Status + 1), doc.Id, doc.CurrentVersion, version.FileName, version.UploadedAtUtc, version.ExpiresOn, note, type.Purpose, AllowsMultipleFiles: type.AllowsMultipleFiles, Files: files.Select(DocumentFiles.ToSlotFile).ToList());
+                    (SlotStatus)(int)(doc.Status + 1), doc.Id, doc.CurrentVersion, version.FileName, version.UploadedAtUtc, version.ExpiresOn, note, type.Purpose, AllowsMultipleFiles: type.AllowsMultipleFiles, Files: files.Select(DocumentFiles.ToSlotFile).ToList(),
+                    Links: shared ? LinksOf(doc.Id) : []);
             }
 
             // Visa documents are only collected here so the visa application can be lodged; the authority reviews them on its own platform.
@@ -173,41 +218,25 @@ internal static class Slots
 
     public static async Task<string> LabelAsync(IAppDbContext db, AdmissionApplication a, CancellationToken cancellationToken)
     {
+        if (a.IsNotChosenYet) return NotChosenLabel;
         var institution = await db.Institutions.AsNoTracking().FirstAsync(i => i.Id == a.InstitutionId, cancellationToken);
         var programme = await db.Programmes.AsNoTracking().FirstAsync(p => p.Id == a.ProgrammeId, cancellationToken);
         return Label(institution, programme, a);
     }
 
-    /// <summary>Everything a candidate is asked for across their open applications, plus what is always required.</summary>
+    /// <summary>
+    /// Everything a candidate is asked for across their open applications. Every document belongs to an application (BR-6.20), so
+    /// a student with no open application is asked for nothing yet: their counsellor opens the application first.
+    /// </summary>
     public static async Task<DocumentsOverview> OverviewAsync(IAppDbContext db, Guid candidateId, CancellationToken cancellationToken)
     {
         var wanted = new List<Wanted>();
         var types = await db.DocumentTypes.AsNoTracking().Where(t => t.IsActive).ToListAsync(cancellationToken);
 
-        // Asked of everyone, before any application exists.
-        var baseline = await db.DocumentRequirements.AsNoTracking().Where(r => r.IsActive && r.Stage == ChecklistStage.Admission && r.Country == null && r.Level == null && r.InstitutionId == null && r.IsRequired).ToListAsync(cancellationToken);
-        foreach (var r in baseline.Where(r => types.Any(t => t.Id == r.DocumentTypeId && t.Scope == DocumentScope.Candidate))) wanted.Add(new Wanted(r.DocumentTypeId, null, null, true));
-
-        // Asked because of the level (and country) chosen on their own application form, even before staff add an application.
-        // So a postgraduate sees the CV and references straight away, and a high school applicant sees theirs.
-        var formJson = await db.ApplicationForms.AsNoTracking().Where(f => f.CandidateId == candidateId).Select(f => f.DataJson).FirstOrDefaultAsync(cancellationToken);
-        if (formJson is not null)
-        {
-            var program = FormJson.Deserialize(formJson).Program;
-            if (program.ProgramLevel is { } programLevel)
-            {
-                var lines = await db.DocumentRequirements.AsNoTracking().Where(r => r.IsActive && r.Stage == ChecklistStage.Admission).ToListAsync(cancellationToken);
-                foreach (var (typeId, required) in ChecklistLevels.ResolveBeforeInstitution(lines, program.DestinationCountry, ProgramLevels.ApplicantLevelOf(programLevel)))
-                {
-                    var type = types.FirstOrDefault(t => t.Id == typeId);
-                    if (required && type is { Scope: DocumentScope.Candidate } && !wanted.Any(w => w.TypeId == typeId && w.ApplicationId is null)) wanted.Add(new Wanted(typeId, null, null, true));
-                }
-            }
-        }
-
         var applications = await db.AdmissionApplications.AsNoTracking().Where(a => a.CandidateId == candidateId).ToListAsync(cancellationToken);
         var openVisas = (await db.VisaCases.AsNoTracking().Where(v => v.CandidateId == candidateId).ToListAsync(cancellationToken)).Where(v => !VisaWorkflow.IsFinished(v.Status)).Select(v => v.ApplicationId).ToHashSet();
-        foreach (var a in applications.Where(a => AdmissionWorkflow.IsActive(a.Status) || openVisas.Contains(a.Id)))
+        var open = applications.Where(a => AdmissionWorkflow.IsActive(a.Status) || openVisas.Contains(a.Id)).ToList();
+        foreach (var a in open)
         {
             var label = await LabelAsync(db, a, cancellationToken);
             var items = await db.ChecklistItems.AsNoTracking().Where(i => i.ApplicationId == a.Id).ToListAsync(cancellationToken);
@@ -233,17 +262,81 @@ internal static class Slots
             }
         }
 
+        // No application yet: what their level and country call for, so they can start uploading. The first upload starts an
+        // application (BR-6.21). Documents that belong to one school's application wait until there is one.
+        if (open.Count == 0)
+        {
+            var (level, country) = await FormChoicesAsync(db, candidateId, cancellationToken);
+            var lines = await db.DocumentRequirements.AsNoTracking().Where(r => r.IsActive && r.Stage == ChecklistStage.Admission).ToListAsync(cancellationToken);
+            foreach (var (typeId, required) in ChecklistLevels.ResolveBeforeInstitution(lines, country, level))
+            {
+                if (types.FirstOrDefault(t => t.Id == typeId) is { Scope: DocumentScope.Candidate } && required) wanted.Add(new Wanted(typeId, null, null, true));
+            }
+        }
+
         // Anything already uploaded stays visible, even if no checklist asks for it now.
         var uploaded = await db.CandidateDocuments.AsNoTracking().Where(d => d.CandidateId == candidateId).ToListAsync(cancellationToken);
         foreach (var d in uploaded)
         {
             var type = types.FirstOrDefault(t => t.Id == d.DocumentTypeId);
-            if (type is null || wanted.Any(w => w.TypeId == d.DocumentTypeId && w.ApplicationId == d.ApplicationId)) continue;
+            // The paper form's scan is shown with the form, not among the documents (BR-4.21).
+            if (type is null || type.Purpose == DocumentPurpose.PaperApplicationForm || wanted.Any(w => w.TypeId == d.DocumentTypeId && w.ApplicationId == d.ApplicationId)) continue;
             var label = d.ApplicationId is { } appId && applications.FirstOrDefault(a => a.Id == appId) is { } app ? await LabelAsync(db, app, cancellationToken) : null;
             wanted.Add(new Wanted(d.DocumentTypeId, d.ApplicationId, label, false));
         }
 
-        return new DocumentsOverview(candidateId, await BuildAsync(db, candidateId, wanted, cancellationToken));
+        var openLabels = await LabelsAsync(db, open.Select(a => a.Id).ToList(), cancellationToken);
+        var openLinks = open.Where(a => openLabels.ContainsKey(a.Id)).Select(a => new SlotLink(a.Id, openLabels[a.Id])).ToList();
+        return new DocumentsOverview(candidateId, await BuildAsync(db, candidateId, wanted, cancellationToken), open.Count > 0, openLinks);
+    }
+
+    /// <summary>
+    /// The applications a shared document goes with when the uploader didn't choose: every open application whose checklist asks
+    /// for that type. Open means still in the admission process, or with a visa case under way.
+    /// </summary>
+    public static async Task<List<Guid>> DefaultLinksAsync(IAppDbContext db, Guid candidateId, Guid documentTypeId, CancellationToken cancellationToken)
+    {
+        var open = await OpenApplicationIdsAsync(db, candidateId, cancellationToken);
+        return await db.ChecklistItems.AsNoTracking().Where(i => i.DocumentTypeId == documentTypeId && open.Contains(i.ApplicationId)).Select(i => i.ApplicationId).Distinct().ToListAsync(cancellationToken);
+    }
+
+    /// <summary>The candidate's applications still in the admission process or with a visa case under way.</summary>
+    public static async Task<List<Guid>> OpenApplicationIdsAsync(IAppDbContext db, Guid candidateId, CancellationToken cancellationToken)
+    {
+        var applications = await db.AdmissionApplications.AsNoTracking().Where(a => a.CandidateId == candidateId).ToListAsync(cancellationToken);
+        var openVisas = (await db.VisaCases.AsNoTracking().Where(v => v.CandidateId == candidateId).ToListAsync(cancellationToken)).Where(v => !VisaWorkflow.IsFinished(v.Status)).Select(v => v.ApplicationId).ToHashSet();
+        return applications.Where(a => AdmissionWorkflow.IsActive(a.Status) || openVisas.Contains(a.Id)).Select(a => a.Id).ToList();
+    }
+
+    /// <summary>
+    /// The application a student's first upload creates when they have none: no school yet, the level and country from their
+    /// form if it says, and a checklist from those alone. Staff (or the student) fill in the school later (BR-6.21).
+    /// </summary>
+    public static async Task<AdmissionApplication> StartApplicationAsync(IAppDbContext db, Guid candidateId, Guid userId, string? userEmail, IClock clock, CancellationToken cancellationToken)
+    {
+        var (level, country) = await FormChoicesAsync(db, candidateId, cancellationToken);
+        var now = clock.UtcNow;
+        var application = AdmissionApplication.NotChosenYet(candidateId, level, country, now);
+        db.AdmissionApplications.Add(application);
+        await SnapshotAsync(db, application, cancellationToken);
+        db.AdmissionStatusEvents.Add(application.RecordCreated(DateOnly.FromDateTime(now), userId, userEmail, now));
+        return application;
+    }
+
+    /// <summary>The level and destination on the student's own application form, where they've filled them in.</summary>
+    public static async Task<(ApplicantLevel? Level, DestinationCountry? Country)> FormChoicesAsync(IAppDbContext db, Guid candidateId, CancellationToken cancellationToken)
+    {
+        var json = await db.ApplicationForms.AsNoTracking().Where(f => f.CandidateId == candidateId).Select(f => f.DataJson).FirstOrDefaultAsync(cancellationToken);
+        if (json is null) return (null, null);
+        var program = FormJson.Deserialize(json).Program;
+        return (program.ProgramLevel is { } l ? ProgramLevels.ApplicantLevelOf(l) : null, program.DestinationCountry);
+    }
+
+    /// <summary>Links every shared document the student already has to a new application, so nothing has to be uploaded twice.</summary>
+    public static async Task LinkExistingDocumentsAsync(IAppDbContext db, AdmissionApplication application, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        var shared = await db.CandidateDocuments.AsNoTracking().Where(d => d.CandidateId == application.CandidateId && d.ApplicationId == null).Select(d => d.Id).ToListAsync(cancellationToken);
+        foreach (var documentId in shared) db.DocumentLinks.Add(new DocumentLink(documentId, application.Id, null, nowUtc));
     }
 
     /// <summary>Copies the template onto a new application's checklist.</summary>
@@ -262,7 +355,9 @@ internal static class Slots
     {
         var activeTypes = await db.DocumentTypes.AsNoTracking().Where(t => t.IsActive).Select(t => t.Id).ToListAsync(cancellationToken);
         var lines = await db.DocumentRequirements.AsNoTracking().Where(r => r.IsActive && r.Stage == stage && activeTypes.Contains(r.DocumentTypeId)).ToListAsync(cancellationToken);
-        return ChecklistRules.Resolve(lines, application.Country, application.Level, application.InstitutionId);
+        // Created by the student's first upload: no school yet, so only what their level and country call for (BR-6.21).
+        if (application.IsNotChosenYet) return ChecklistLevels.ResolveBeforeInstitution(lines, application.Country, application.Level);
+        return ChecklistRules.Resolve(lines, application.Country!.Value, application.Level!.Value, application.InstitutionId!.Value);
     }
 }
 
@@ -501,10 +596,56 @@ public class GetDocumentHandler(IAppDbContext db, ICurrentUser current) : IQuery
         var typeName = await db.DocumentTypes.AsNoTracking().Where(t => t.Id == document.DocumentTypeId).Select(t => t.Name).FirstAsync(cancellationToken);
         var versions = await db.DocumentVersions.AsNoTracking().Where(v => v.DocumentId == document.Id).OrderBy(v => v.VersionNumber).ToListAsync(cancellationToken);
         var reviews = await db.DocumentReviews.AsNoTracking().Where(r => r.DocumentId == document.Id).OrderBy(r => r.ReviewedAtUtc).ToListAsync(cancellationToken);
+        var links = await db.DocumentLinks.AsNoTracking().Where(l => l.DocumentId == document.Id).Select(l => l.ApplicationId).ToListAsync(cancellationToken);
         // Candidates see what was decided and why, not which staff member decided or uploaded.
         return new DocumentDetail(document.Id, document.CandidateId, document.DocumentTypeId, typeName, document.ApplicationId, document.Status, document.CurrentVersion,
             versions.Select(v => new DocumentVersionResult(v.VersionNumber, v.FileName, v.ContentType, v.SizeBytes, v.UploadedAtUtc, isOwner ? null : v.UploadedByEmail, v.ExpiresOn, v.Position, v.RemovedAtUtc is not null)).ToList(),
-            reviews.Select(r => new DocumentReviewResult(r.VersionNumber, r.Decision, r.Note, isOwner ? null : r.ReviewerEmail, r.ReviewedAtUtc)).ToList());
+            reviews.Select(r => new DocumentReviewResult(r.VersionNumber, r.Decision, r.Note, isOwner ? null : r.ReviewerEmail, r.ReviewedAtUtc)).ToList(),
+            document.ApplicationId is { } own ? [own] : links);
+    }
+}
+
+// ─────────────────────────── Linking shared documents to applications ───────────────────────────
+
+/// <summary>Staff link one of the student's shared documents (a passport, academic records) to another of their applications.</summary>
+public record LinkDocumentCommand(Guid DocumentId, Guid ApplicationId) : ICommand<DocumentDetail>;
+
+public class LinkDocumentHandler(IAppDbContext db, ICurrentUser current, IAuditLog audit, IClock clock) : ICommandHandler<LinkDocumentCommand, DocumentDetail>
+{
+    public async ValueTask<DocumentDetail> Handle(LinkDocumentCommand command, CancellationToken cancellationToken)
+    {
+        var userId = current.RequireAny(Guard.DocumentStaff);
+        var document = await db.CandidateDocuments.AsNoTracking().FirstOrDefaultAsync(d => d.Id == command.DocumentId, cancellationToken) ?? throw new NotFoundException("Document not found.");
+        if (document.ApplicationId is not null) throw new DomainException("This document belongs to one application only.");
+        if (!await db.AdmissionApplications.AnyAsync(a => a.Id == command.ApplicationId && a.CandidateId == document.CandidateId, cancellationToken)) throw new NotFoundException("Application not found.");
+
+        if (!await db.DocumentLinks.AnyAsync(l => l.DocumentId == document.Id && l.ApplicationId == command.ApplicationId, cancellationToken))
+        {
+            db.DocumentLinks.Add(new DocumentLink(document.Id, command.ApplicationId, userId, clock.UtcNow));
+            audit.Add(AuditAction.DocumentLinked, entityType: nameof(CandidateDocument), entityId: document.Id.ToString(), details: new { applicationId = command.ApplicationId });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return await new GetDocumentHandler(db, current).Handle(new GetDocumentQuery(document.Id), cancellationToken);
+    }
+}
+
+/// <summary>Staff take a shared document off an application it doesn't apply to. It must stay linked to at least one (BR-6.20).</summary>
+public record UnlinkDocumentCommand(Guid DocumentId, Guid ApplicationId) : ICommand<DocumentDetail>;
+
+public class UnlinkDocumentHandler(IAppDbContext db, ICurrentUser current, IAuditLog audit) : ICommandHandler<UnlinkDocumentCommand, DocumentDetail>
+{
+    public async ValueTask<DocumentDetail> Handle(UnlinkDocumentCommand command, CancellationToken cancellationToken)
+    {
+        current.RequireAny(Guard.DocumentStaff);
+        var links = await db.DocumentLinks.Where(l => l.DocumentId == command.DocumentId).ToListAsync(cancellationToken);
+        var link = links.FirstOrDefault(l => l.ApplicationId == command.ApplicationId) ?? throw new NotFoundException("That document isn't linked to this application.");
+        if (links.Count == 1) throw new DomainException("A document must stay linked to at least one application. Link it to another one first.");
+
+        db.DocumentLinks.Remove(link);
+        audit.Add(AuditAction.DocumentUnlinked, entityType: nameof(CandidateDocument), entityId: command.DocumentId.ToString(), details: new { applicationId = command.ApplicationId });
+        await db.SaveChangesAsync(cancellationToken);
+        return await new GetDocumentHandler(db, current).Handle(new GetDocumentQuery(command.DocumentId), cancellationToken);
     }
 }
 
@@ -546,8 +687,10 @@ public static class UploadRules
 }
 
 /// <summary>Uploads a file into a slot (or a new version of it). A candidate uploads for themselves; document staff can upload for a candidate.</summary>
+/// <param name="ApplicationId">The application an application-scoped document is for. For a shared document, the one application to link it to.</param>
 /// <param name="Position">For a document that holds several files: which file this replaces. Leave it out to add another file.</param>
-public record UploadDocumentCommand(Guid? CandidateId, Guid DocumentTypeId, Guid? ApplicationId, DateOnly? ExpiresOn, string FileName, Stream Content, int? Position = null) : ICommand<DocumentDetail>;
+/// <param name="LinkTo">For a shared document: the applications to link it to. Left out, it goes with every open application that asks for it.</param>
+public record UploadDocumentCommand(Guid? CandidateId, Guid DocumentTypeId, Guid? ApplicationId, DateOnly? ExpiresOn, string FileName, Stream Content, int? Position = null, IReadOnlyList<Guid>? LinkTo = null) : ICommand<DocumentDetail>;
 
 public class UploadDocumentHandler(
     IAppDbContext db,
@@ -580,6 +723,9 @@ public class UploadDocumentHandler(
 
         var type = await db.DocumentTypes.AsNoTracking().FirstOrDefaultAsync(t => t.Id == command.DocumentTypeId && t.IsActive, cancellationToken) ?? throw new NotFoundException("Document type not found.");
         if (type.IsAutomatic) throw new DomainException("This one is met when the application form is signed. Nothing to upload.");
+        // The scan of a paper form is staff's to add, as part of entering it (BR-4.21).
+        var paperForm = type.Purpose == DocumentPurpose.PaperApplicationForm;
+        if (paperForm && byCandidate) throw new ForbiddenException();
         Guid? applicationId = null;
         if (type.Scope == DocumentScope.Application)
         {
@@ -590,13 +736,36 @@ public class UploadDocumentHandler(
                 throw new DomainException("This application is finished.");
             }
         }
-        else if (command.ApplicationId is not null)
+        // A shared document is uploaded once and linked to the applications that use it. It must go with at least one (BR-6.20).
+        List<Guid> linkTo = [];
+        if (type.Scope == DocumentScope.Candidate)
         {
-            throw new DomainException("This document is shared across applications, so it isn't tied to one.");
+            var open = await Slots.OpenApplicationIdsAsync(db, candidateId, cancellationToken);
+            if (open.Count == 0)
+            {
+                // Documents can come first: the first one starts an application with the school still to choose (BR-6.21).
+                var started = await Slots.StartApplicationAsync(db, candidateId, userId, current.Email, clock, cancellationToken);
+                audit.Add(AuditAction.AdmissionApplicationStartedByUpload, entityType: nameof(AdmissionApplication), entityId: started.Id.ToString());
+                open = [started.Id];
+                linkTo = [started.Id];
+            }
+
+            var chosen = command.LinkTo is { Count: > 0 } list ? list.Distinct().ToList() : command.ApplicationId is { } one ? [one] : null;
+            if (chosen is not null)
+            {
+                if (chosen.Any(id => !open.Contains(id))) throw new DomainException("Choose from this student's open applications.");
+                linkTo = chosen;
+            }
+            else if (linkTo.Count == 0)
+            {
+                // The paper form is the student's whole application, so it goes with every open one.
+                linkTo = paperForm ? open : await Slots.DefaultLinksAsync(db, candidateId, type.Id, cancellationToken);
+                if (linkTo.Count == 0) throw new DomainException("Choose which application this document is for.");
+            }
         }
 
         // The school's letters follow their own rules; everything else is a checklist document.
-        if (type.Purpose != DocumentPurpose.None) await CheckSystemUploadAsync(type, applicationId!.Value, byCandidate, cancellationToken);
+        if (type.Purpose != DocumentPurpose.None && !paperForm) await CheckSystemUploadAsync(type, applicationId!.Value, byCandidate, cancellationToken);
 
         // Candidates upload only what they've been asked for; staff may add anything.
         if (byCandidate && type.Purpose == DocumentPurpose.None)
@@ -655,7 +824,13 @@ public class UploadDocumentHandler(
         {
             if (isNew) db.CandidateDocuments.Add(document);
             db.DocumentVersions.Add(version);
-            audit.Add(AuditAction.DocumentUploaded, entityType: nameof(CandidateDocument), entityId: document.Id.ToString(), details: new { type = type.Name, version = version.VersionNumber, file = position, bytes = bytes.Length });
+
+            // Links it doesn't have yet; the ones it has stay.
+            List<Guid> linked = isNew ? [] : await db.DocumentLinks.AsNoTracking().Where(l => l.DocumentId == document.Id).Select(l => l.ApplicationId).ToListAsync(cancellationToken);
+            var added = linkTo.Except(linked).ToList();
+            foreach (var appId in added) db.DocumentLinks.Add(new DocumentLink(document.Id, appId, userId, clock.UtcNow));
+
+            audit.Add(AuditAction.DocumentUploaded, entityType: nameof(CandidateDocument), entityId: document.Id.ToString(), details: new { type = type.Name, version = version.VersionNumber, file = position, bytes = bytes.Length, linkedTo = added.Count });
             await db.SaveChangesAsync(cancellationToken);
         }
         catch

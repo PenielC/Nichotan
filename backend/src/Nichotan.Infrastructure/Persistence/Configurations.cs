@@ -210,6 +210,19 @@ public class CandidateDocumentConfiguration : IEntityTypeConfiguration<Candidate
     }
 }
 
+public class DocumentLinkConfiguration : IEntityTypeConfiguration<DocumentLink>
+{
+    public void Configure(EntityTypeBuilder<DocumentLink> b)
+    {
+        b.ToTable("DocumentLinks");
+        b.HasKey(l => l.Id);
+        b.HasIndex(l => new { l.DocumentId, l.ApplicationId }).IsUnique();
+        b.HasIndex(l => l.ApplicationId);
+        b.HasOne<CandidateDocument>().WithMany().HasForeignKey(l => l.DocumentId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AdmissionApplication>().WithMany().HasForeignKey(l => l.ApplicationId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public class DocumentVersionConfiguration : IEntityTypeConfiguration<DocumentVersion>
 {
     public void Configure(EntityTypeBuilder<DocumentVersion> b)

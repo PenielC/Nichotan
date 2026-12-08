@@ -15,6 +15,12 @@ public record TokenRequest(string Token);
 public record EmailRequest(string Email);
 public record ResetPasswordRequest(string Token, string NewPassword);
 public record AcceptInvitationRequest(string Token, string Password);
+
+public record LinkSignInRequest(string Token);
+
+public record LinkSignInResponse(SessionResponse Session, bool HasPassword);
+
+public record ChoosePasswordRequest(string Password);
 public record CodeRequest(string Code);
 
 public record SessionUser(Guid Id, string Email, string FirstName, string LastName, IReadOnlyList<string> Roles, bool IsStaff, bool EmailVerified, bool MfaEnabled);
@@ -104,6 +110,26 @@ public class AuthController(ISender sender) : ControllerBase
     {
         await sender.Send(new ResetPasswordCommand(request.Token, request.NewPassword), cancellationToken);
         RefreshCookie.Clear(Response);
+        return NoContent();
+    }
+
+    /// <summary>A student whose account staff created opens the emailed link and is signed straight in (BR-3.9).</summary>
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimits.Auth)]
+    [HttpPost("sign-in-link")]
+    public async Task<LinkSignInResponse> SignInWithLink(LinkSignInRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new Nichotan.Application.Candidates.SignInWithLinkCommand(request.Token), cancellationToken);
+        return new LinkSignInResponse(Start(result.Session), result.HasPassword);
+    }
+
+    /// <summary>A student signed in by link chooses a password, so they can sign in without a link next time.</summary>
+    [Authorize(Policy = Policies.SignedIn)]
+    [EnableRateLimiting(RateLimits.Auth)]
+    [HttpPost("choose-password")]
+    public async Task<IActionResult> ChoosePassword(ChoosePasswordRequest request, CancellationToken cancellationToken)
+    {
+        await sender.Send(new Nichotan.Application.Candidates.ChooseFirstPasswordCommand(request.Password), cancellationToken);
         return NoContent();
     }
 

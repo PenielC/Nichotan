@@ -200,14 +200,13 @@ namespace Nichotan.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("Country")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("InstitutionId")
+                    b.Property<Guid?>("InstitutionId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("InstitutionReference")
@@ -215,15 +214,13 @@ namespace Nichotan.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<string>("IntakeTerm")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<int>("IntakeYear")
+                    b.Property<int?>("IntakeYear")
                         .HasColumnType("integer");
 
                     b.Property<string>("Level")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
@@ -231,7 +228,7 @@ namespace Nichotan.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<Guid>("ProgrammeId")
+                    b.Property<Guid?>("ProgrammeId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Status")
@@ -510,6 +507,9 @@ namespace Nichotan.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb");
 
+                    b.Property<bool>("DraftSavedByStaff")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("ReopenReason")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -768,6 +768,37 @@ namespace Nichotan.Infrastructure.Persistence.Migrations
                     NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("CandidateId", "DocumentTypeId", "ApplicationId"), false);
 
                     b.ToTable("CandidateDocuments", (string)null);
+                });
+
+            modelBuilder.Entity("Nichotan.Domain.Documents.DocumentLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("LinkedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId");
+
+                    b.HasIndex("DocumentId", "ApplicationId")
+                        .IsUnique();
+
+                    b.ToTable("DocumentLinks", (string)null);
                 });
 
             modelBuilder.Entity("Nichotan.Domain.Documents.DocumentRequirement", b =>
@@ -1879,14 +1910,12 @@ namespace Nichotan.Infrastructure.Persistence.Migrations
                     b.HasOne("Nichotan.Domain.Admissions.Institution", null)
                         .WithMany()
                         .HasForeignKey("InstitutionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Nichotan.Domain.Admissions.Programme", null)
                         .WithMany()
                         .HasForeignKey("ProgrammeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Nichotan.Domain.Admissions.AdmissionOffer", b =>
@@ -2065,6 +2094,21 @@ namespace Nichotan.Infrastructure.Persistence.Migrations
                     b.HasOne("Nichotan.Domain.Documents.DocumentType", null)
                         .WithMany()
                         .HasForeignKey("DocumentTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Nichotan.Domain.Documents.DocumentLink", b =>
+                {
+                    b.HasOne("Nichotan.Domain.Admissions.AdmissionApplication", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Nichotan.Domain.Documents.CandidateDocument", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

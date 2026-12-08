@@ -31,6 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IClock clock)
     public DbSet<DocumentRequirement> DocumentRequirements => Set<DocumentRequirement>();
     public DbSet<ApplicationChecklistItem> ChecklistItems => Set<ApplicationChecklistItem>();
     public DbSet<CandidateDocument> CandidateDocuments => Set<CandidateDocument>();
+    public DbSet<DocumentLink> DocumentLinks => Set<DocumentLink>();
     public DbSet<DocumentVersion> DocumentVersions => Set<DocumentVersion>();
     public DbSet<DocumentReview> DocumentReviews => Set<DocumentReview>();
     public DbSet<AdmissionOffer> AdmissionOffers => Set<AdmissionOffer>();

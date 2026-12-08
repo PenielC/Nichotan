@@ -31,7 +31,7 @@ public class AzureBlobObjectStorage : IObjectStorage, IStorageInitializer
         else if (!string.IsNullOrWhiteSpace(o.AzureBlob.ServiceUri))
         {
             // AZURE_CLIENT_ID (set on the container app) selects the user-assigned managed identity.
-            _service = new BlobServiceClient(new Uri(o.AzureBlob.ServiceUri), new DefaultAzureCredential());
+            _service = new BlobServiceClient(new Uri(o.AzureBlob.ServiceUri), Services.AzureCredentials.Create());
         }
         else
         {

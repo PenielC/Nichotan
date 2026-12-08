@@ -7,7 +7,7 @@ import { Journey } from '@/components/journey'
 import { ResendVerification } from '@/components/resend-verification'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { candidateStatusLabel, dayText, intakeText, type MyAdmission } from '@/lib/admissions'
+import { candidateStatusLabel, dayText, intakeText, schoolName, type MyAdmission } from '@/lib/admissions'
 import { get, type CandidateProfile } from '@/lib/api'
 import { normalisePhone } from '@/lib/phone'
 import { applicationKey, type ApplicationFormResult } from '@/lib/application'
@@ -130,9 +130,7 @@ function ApplicationCard() {
           <FileText className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
-            My application form {form.data && (started || status !== 'Draft') && <FormStatusBadge status={status} />}
-          </p>
+          <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">My application form {form.data && (started || status !== 'Draft') && <FormStatusBadge status={status} />}</p>
           <p className="mt-1 text-sm text-muted-foreground">{copy}</p>
         </div>
         <Button asChild variant={status === 'Submitted' ? 'outline' : 'default'}>
@@ -155,7 +153,9 @@ function MyApplications() {
         <CardContent className="flex flex-wrap items-center gap-4">
           <div className="min-w-0 flex-1">
             <p className="font-semibold text-ink">Start with your application form</p>
-            <p className="mt-1 text-sm text-muted-foreground">Your form holds the country, program and start date you want. Your counsellor uses it to choose schools with you and adds your applications here.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Your form holds the country, program and start date you want. Your counsellor uses it to choose schools with you and adds your applications here.
+            </p>
           </div>
           <Button asChild>
             <Link to="/portal/application">
@@ -181,9 +181,9 @@ function MyApplications() {
         {list.data.map((a) => (
           <div key={a.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border p-3">
             <div className="min-w-0">
-              <p className="font-medium text-ink">{a.institutionName}</p>
+              <p className="font-medium text-ink">{schoolName(a)}</p>
               <p className="text-sm text-muted-foreground">
-                {a.programmeName} · {a.country} · {intakeText(a.intakeTerm, a.intakeYear)}
+                {a.notChosenYet ? 'Your counsellor will choose the school and programme with you.' : `${a.programmeName} · ${a.country} · ${intakeText(a.intakeTerm, a.intakeYear)}`}
               </p>
               {a.submittedToInstitutionOn && <p className="mt-1 text-xs text-muted-foreground">Submitted to the school on {dayText(a.submittedToInstitutionOn)}</p>}
             </div>

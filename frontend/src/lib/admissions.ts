@@ -46,14 +46,17 @@ export interface AdmissionSummary {
   candidateName: string
   institutionName: string
   programmeName: string
-  country: DestinationCountry
-  level: ApplicantLevel
-  intakeTerm: StartTerm
-  intakeYear: number
+  /** Null until the school is chosen (an application started by the student's first upload). */
+  country: DestinationCountry | null
+  level: ApplicantLevel | null
+  intakeTerm: StartTerm | null
+  intakeYear: number | null
   status: AdmissionStatus
   statusChangedAtUtc: string
   institutionReference: string | null
   submittedToInstitutionOn: string | null
+  /** Started by an upload; the school, programme and intake are still to choose. */
+  notChosenYet: boolean
 }
 
 export interface AdmissionEvent {
@@ -107,9 +110,11 @@ export interface MyAdmission {
   id: string
   institutionName: string
   programmeName: string
-  country: DestinationCountry
-  intakeTerm: StartTerm
-  intakeYear: number
+  country: DestinationCountry | null
+  intakeTerm: StartTerm | null
+  intakeYear: number | null
+  /** Started by an upload; the school, programme and intake are still to choose. */
+  notChosenYet: boolean
   status: AdmissionStatus
   statusChangedAtUtc: string
   submittedToInstitutionOn: string | null
@@ -205,9 +210,15 @@ export const candidateStatusLabel: Record<AdmissionStatus, string> = {
 
 export const allStatuses = Object.keys(statusLabel) as AdmissionStatus[]
 
-export const intakeText = (term: StartTerm, year: number) => `${term} ${year}`
+export const intakeText = (term: StartTerm | null, year: number | null) => (term && year ? `${term} ${year}` : 'Intake to choose')
+
+/** The school's name, or a placeholder for an application started by an upload. */
+export const schoolName = (a: { institutionName: string; notChosenYet?: boolean }) => (a.notChosenYet ? notChosenLabel : a.institutionName)
 
 /** A short date from "yyyy-MM-dd" without time-zone shifts. */
 export const dayText = (day: string | null | undefined) => (day ? new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 
 export const todayIso = () => new Date().toISOString().slice(0, 10)
+
+/** The school is still to choose on an application started by an upload. */
+export const notChosenLabel = 'School not chosen yet'

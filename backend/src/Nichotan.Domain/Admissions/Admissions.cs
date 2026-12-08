@@ -173,16 +173,50 @@ public class AdmissionApplication : Entity
         StatusChangedAtUtc = nowUtc;
     }
 
+    /// <summary>
+    /// The application a student's first upload creates when they have none yet (BR-6.21). The school, programme and intake are
+    /// chosen later by staff; until then the level and country come from the student's form, if they've filled it in.
+    /// </summary>
+    public static AdmissionApplication NotChosenYet(Guid candidateId, ApplicantLevel? level, DestinationCountry? country, DateTime nowUtc) => new()
+    {
+        CandidateId = candidateId,
+        Level = level,
+        Country = country,
+        Status = AdmissionStatus.Draft,
+        StatusChangedAtUtc = nowUtc,
+    };
+
+    /// <summary>Fills in the school, programme and intake on an application created before they were known.</summary>
+    public void ChooseProgramme(Institution institution, Programme programme, StartTerm term, int year)
+    {
+        if (!IsNotChosenYet) throw new DomainException("This application already has a programme.");
+        if (!AdmissionWorkflow.IsActive(Status)) throw new DomainException("This application is finished and can't be edited.");
+        if (institution.IsArchived || programme.IsArchived) throw new DomainException("This programme is archived and can't take new applications.");
+        if (programme.InstitutionId != institution.Id) throw new DomainException("The programme doesn't belong to that institution.");
+        if (!programme.Offers(term, year)) throw new DomainException("This programme doesn't list that intake.");
+        InstitutionId = institution.Id;
+        ProgrammeId = programme.Id;
+        Country = institution.Country;
+        Level = programme.Level;
+        IntakeTerm = term;
+        IntakeYear = year;
+    }
+
     public Guid CandidateId { get; private set; }
-    public Guid InstitutionId { get; private set; }
-    public Guid ProgrammeId { get; private set; }
 
-    /// <summary>Copied from the institution and programme when the application is created, so later directory edits don't rewrite it.</summary>
-    public DestinationCountry Country { get; private set; }
-    public ApplicantLevel Level { get; private set; }
+    /// <summary>Null until staff choose the school and programme (an application created by the student's first upload).</summary>
+    public Guid? InstitutionId { get; private set; }
+    public Guid? ProgrammeId { get; private set; }
 
-    public StartTerm IntakeTerm { get; private set; }
-    public int IntakeYear { get; private set; }
+    /// <summary>The school, programme and intake haven't been chosen yet.</summary>
+    public bool IsNotChosenYet => ProgrammeId is null;
+
+    /// <summary>Copied from the institution and programme when they're chosen, so later directory edits don't rewrite it. Before that, from the student's form.</summary>
+    public DestinationCountry? Country { get; private set; }
+    public ApplicantLevel? Level { get; private set; }
+
+    public StartTerm? IntakeTerm { get; private set; }
+    public int? IntakeYear { get; private set; }
 
     public AdmissionStatus Status { get; private set; }
     public DateTime StatusChangedAtUtc { get; private set; }
@@ -210,6 +244,7 @@ public class AdmissionApplication : Entity
     /// <summary>Moves the application along the allowed path and returns the history record for the move.</summary>
     public AdmissionStatusEvent MoveTo(AdmissionStatus to, DateOnly occurredOn, string? note, Guid userId, string? userEmail, DateOnly today, DateTime nowUtc)
     {
+        if (IsNotChosenYet && to != AdmissionStatus.Withdrawn) throw new DomainException("Choose the institution and programme first.");
         if (!AdmissionWorkflow.CanMove(Status, to)) throw new DomainException($"An application that is {Describe(Status)} can't move to {Describe(to)}.");
         if (AdmissionWorkflow.RequiresNote(to) && string.IsNullOrWhiteSpace(note)) throw new DomainException($"Add a note explaining why this is {Describe(to)}.");
         return Apply(to, occurredOn, note, userId, userEmail, today, nowUtc, isCorrection: false);
@@ -218,6 +253,7 @@ public class AdmissionApplication : Entity
     /// <summary>Fixes a status that was recorded wrongly. The earlier history stays; the correction is added after it.</summary>
     public AdmissionStatusEvent Correct(AdmissionStatus to, DateOnly occurredOn, string? note, Guid userId, string? userEmail, DateOnly today, DateTime nowUtc)
     {
+        if (IsNotChosenYet) throw new DomainException("Choose the institution and programme first.");
         if (to == Status) throw new DomainException("The application already has that status.");
         if (string.IsNullOrWhiteSpace(note)) throw new DomainException("Explain what is being corrected.");
         return Apply(to, occurredOn, note, userId, userEmail, today, nowUtc, isCorrection: true);

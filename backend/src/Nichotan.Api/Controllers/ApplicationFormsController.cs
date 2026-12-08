@@ -10,6 +10,7 @@ namespace Nichotan.Api.Controllers;
 
 public record SubmitApplicationRequest(string SignerName, string? SignatureImage, bool AcceptDeclaration, string DeclarationVersion);
 public record ReopenFormRequest(string Reason);
+public record PaperFormRequest(ApplicationFormData Data, string SignerName, DateOnly SignedOn, Guid ScanDocumentId, bool SignatureConfirmed, string DeclarationVersion);
 
 /// <summary>The signed-in candidate's own Nichotan application form. No endpoint here takes a candidate id.</summary>
 [ApiController]
@@ -66,6 +67,29 @@ public class ApplicationFormsController(ISender sender) : ControllerBase
         var pdf = await sender.Send(new GetApplicationFormPdfQuery(candidateId, versionNumber), cancellationToken);
         return File(pdf.Content, "application/pdf", pdf.FileName);
     }
+
+    /// <summary>The form as staff start entering a paper copy: the student's saved answers, or an empty form if they haven't started.</summary>
+    [HttpGet("{candidateId:guid}/for-entry")]
+    public async Task<ApplicationFormResult> ForEntry(Guid candidateId, CancellationToken cancellationToken) =>
+        await sender.Send(new GetApplicationFormForEntryQuery(candidateId), cancellationToken);
+
+    /// <summary>Records a form the student signed on paper, with the scan as the signed original. The form is locked afterwards.</summary>
+    [HttpPost("{candidateId:guid}/paper")]
+    public async Task<ApplicationFormResult> Paper(Guid candidateId, PaperFormRequest request, CancellationToken cancellationToken) =>
+        await sender.Send(new SubmitPaperApplicationFormCommand(candidateId, request.Data, request.SignerName, request.SignedOn, request.ScanDocumentId, request.SignatureConfirmed, request.DeclarationVersion), cancellationToken);
+
+    /// <summary>Staff save the form for the student without a signature (BR-4.23). It stays a draft the student can sign.</summary>
+    [HttpPut("{candidateId:guid}/draft")]
+    public async Task<ApplicationFormResult> SaveDraft(Guid candidateId, ApplicationFormData data, CancellationToken cancellationToken) =>
+        await sender.Send(new SaveApplicationFormDraftCommand(candidateId, data), cancellationToken);
+
+    /// <summary>Whether scans of paper forms can be read automatically (BR-4.22).</summary>
+    [HttpGet("scan-reading")]
+    public async Task<FormScanReadingResult> ScanReading(CancellationToken cancellationToken) => await sender.Send(new GetFormScanReadingQuery(), cancellationToken);
+
+    /// <summary>Reads an uploaded scan of a paper form and suggests answers, for staff to check. Saves nothing.</summary>
+    [HttpPost("scans/{documentId:guid}/read")]
+    public async Task<FormScanResult> ReadScan(Guid documentId, CancellationToken cancellationToken) => await sender.Send(new ReadPaperFormScanCommand(documentId), cancellationToken);
 
     /// <summary>Sends a submitted form back to the candidate for corrections.</summary>
     [HttpPost("{candidateId:guid}/reopen")]

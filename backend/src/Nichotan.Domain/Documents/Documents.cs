@@ -14,7 +14,8 @@ public enum DocumentScope { Candidate, Application }
 /// What a document type is for. Anything other than None is managed by the system (the school's
 /// letters, the visa biometrics letter and decision letter): it isn't a checklist item.
 /// </summary>
-public enum DocumentPurpose { None, OfferLetter, AcceptanceLetter, PalLetter, BiometricsLetter, DecisionLetter }
+/// <remarks>PaperApplicationForm is the scan of a Nichotan form the student signed on paper; staff add it and it isn't reviewed (BR-4.21).</remarks>
+public enum DocumentPurpose { None, OfferLetter, AcceptanceLetter, PalLetter, BiometricsLetter, DecisionLetter, PaperApplicationForm }
 
 /// <summary>Which part of the journey a checklist is for: getting into the school, or getting the visa.</summary>
 public enum ChecklistStage { Admission, Visa }
@@ -128,7 +129,7 @@ public static class ChecklistLevels
     /// What a candidate is asked for from their level and (if known) country alone, before any institution is chosen.
     /// Lines tied to one institution don't apply yet; they join the checklist when an application to it is made.
     /// </summary>
-    public static IReadOnlyList<(Guid DocumentTypeId, bool IsRequired)> ResolveBeforeInstitution(IEnumerable<DocumentRequirement> lines, DestinationCountry? country, ApplicantLevel level) =>
+    public static IReadOnlyList<(Guid DocumentTypeId, bool IsRequired)> ResolveBeforeInstitution(IEnumerable<DocumentRequirement> lines, DestinationCountry? country, ApplicantLevel? level) =>
         lines.Where(l => l.IsActive && l.InstitutionId is null && (l.Country is null || l.Country == country) && (l.Level is null || l.Level == level))
             .GroupBy(l => l.DocumentTypeId)
             .Select(g => (g.Key, g.OrderByDescending(l => l.Specificity).ThenByDescending(l => l.IsRequired).First().IsRequired))
@@ -225,6 +226,33 @@ public class CandidateDocument : Entity
         Status = decision;
         return new DocumentReview(Id, CurrentVersion, decision, string.IsNullOrWhiteSpace(note) ? null : note.Trim(), reviewerUserId, reviewerEmail, nowUtc);
     }
+}
+
+/// <summary>
+/// Ties a shared document (passport, academic records, CV) to one admission application it is used for. A shared document is
+/// uploaded once and linked to as many applications as need it. Application-scoped documents don't use links: they already
+/// name their single application. Every document must belong to at least one application (BR-6.20).
+/// </summary>
+public class DocumentLink : Entity
+{
+    private DocumentLink() { }
+
+    public DocumentLink(Guid documentId, Guid applicationId, Guid? linkedByUserId, DateTime nowUtc)
+    {
+        DocumentId = documentId;
+        ApplicationId = applicationId;
+        LinkedByUserId = linkedByUserId;
+        CreatedAtUtc = nowUtc;
+    }
+
+    public Guid DocumentId { get; private set; }
+    public Guid ApplicationId { get; private set; }
+
+    /// <summary>
+    /// Who linked it by hand (the student on upload, or staff). Null when the system did it: when a new application picked up the
+    /// student's existing documents, or when documents uploaded before this rule were linked to every application the student had.
+    /// </summary>
+    public Guid? LinkedByUserId { get; private set; }
 }
 
 /// <summary>One uploaded file. Never changed or deleted: a replacement is a new version.</summary>

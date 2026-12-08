@@ -69,7 +69,23 @@ public class CandidatesController(ISender sender) : ControllerBase
     [Authorize(Policy = Policies.CaseWorker)]
     [HttpGet("{id:guid}")]
     public async Task<CandidateProfileResult> Get(Guid id, CancellationToken cancellationToken) => await sender.Send(new GetCandidateQuery(id), cancellationToken);
+
+    /// <summary>Creates an account for a walk-in student; they're emailed a link to choose their password.</summary>
+    [Authorize(Policy = Policies.CaseWorker)]
+    [HttpPost]
+    public async Task<CandidateProfileResult> Create(CreateCandidateRequest request, CancellationToken cancellationToken) =>
+        await sender.Send(new CreateCandidateCommand(request.FirstName, request.LastName, request.Email, request.Phone, request.SendInvitation, request.Password), cancellationToken);
+
+    [Authorize(Policy = Policies.CaseWorker)]
+    [HttpPost("{id:guid}/resend-invitation")]
+    public async Task<IActionResult> ResendInvitation(Guid id, CancellationToken cancellationToken)
+    {
+        await sender.Send(new ResendStudentInvitationCommand(id), cancellationToken);
+        return NoContent();
+    }
 }
+
+public record CreateCandidateRequest(string FirstName, string LastName, string Email, string? Phone, bool SendInvitation = true, string? Password = null);
 
 /// <summary>The audit trail. Administrators only.</summary>
 [ApiController]

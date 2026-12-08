@@ -9,6 +9,9 @@ public enum AuthTokenPurpose
     EmailVerification = 0,
     PasswordReset = 1,
     StaffInvitation = 2,
+
+    /// <summary>A student whose account staff created (a walk-in) chooses their password.</summary>
+    StudentInvitation = 3,
 }
 
 /// <summary>

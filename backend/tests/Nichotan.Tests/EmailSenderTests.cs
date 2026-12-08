@@ -124,6 +124,7 @@ public class EmailTemplateSenderTests
         { nameof(EmailTemplates.VerifyEmail), EmailTemplates.VerifyEmail("a@b.c", "A", Link), EmailSenderKind.Automated },
         { nameof(EmailTemplates.ResetPassword), EmailTemplates.ResetPassword("a@b.c", "A", Link), EmailSenderKind.Automated },
         { nameof(EmailTemplates.StaffInvitation), EmailTemplates.StaffInvitation("a@b.c", "A", "B", Link), EmailSenderKind.Automated },
+        { nameof(EmailTemplates.StudentInvitation), EmailTemplates.StudentInvitation("a@b.c", "A", Link), EmailSenderKind.Automated },
         { nameof(EmailTemplates.NewEnquiry), EmailTemplates.NewEnquiry("a@b.c", "A", Link), EmailSenderKind.Automated },
         { nameof(EmailTemplates.ApplicationSent), EmailTemplates.ApplicationSent("a@b.c", "A", "School", Link), EmailSenderKind.Automated },
         { nameof(EmailTemplates.DocumentResubmitted), EmailTemplates.DocumentResubmitted("a@b.c", "A", "Passport", Link), EmailSenderKind.Automated },

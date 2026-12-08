@@ -26,6 +26,7 @@ public interface IAppDbContext
     DbSet<DocumentRequirement> DocumentRequirements { get; }
     DbSet<ApplicationChecklistItem> ChecklistItems { get; }
     DbSet<CandidateDocument> CandidateDocuments { get; }
+    DbSet<DocumentLink> DocumentLinks { get; }
     DbSet<DocumentVersion> DocumentVersions { get; }
     DbSet<DocumentReview> DocumentReviews { get; }
     DbSet<AdmissionOffer> AdmissionOffers { get; }
