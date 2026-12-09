@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { AdmissionStatusBadge } from '@/components/admission-status'
 import { FormError } from '@/components/form'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { ViewFileButton } from '@/components/file-viewer'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -182,13 +183,12 @@ function Progress({ application: a, onUploadOffer }: { application: MyAdmission;
           <p className="font-semibold text-ink">{a.offerLetter ? 'Your offer letter' : 'Heard back from the school?'}</p>
           {!a.offerLetter && <p className="text-muted-foreground">If the school has sent you an offer, upload the letter here so your counsellor can record it.</p>}
           {a.offerLetter && (
-            <button
-              type="button"
-              className="inline-flex items-center gap-1 justify-self-start text-primary hover:underline"
-              onClick={() => void save(a.offerLetter!.documentId, a.offerLetter!.fileName)}
-            >
-              <Download className="size-3.5" /> {a.offerLetter.fileName}
-            </button>
+            <div className="flex flex-wrap items-center gap-3 justify-self-start">
+              <ViewFileButton link path={`/api/documents/${a.offerLetter.documentId}/file`} fileName={a.offerLetter.fileName} label="your offer letter" />
+              <button type="button" className="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => void save(a.offerLetter!.documentId, a.offerLetter!.fileName)}>
+                <Download className="size-3.5" /> {a.offerLetter.fileName}
+              </button>
+            </div>
           )}
           {a.canUploadOfferLetter && a.offerLetterTypeId && (
             <Button size="sm" variant={a.offerLetter ? 'outline' : 'default'} className="justify-self-start" onClick={onUploadOffer}>
@@ -214,14 +214,20 @@ function Progress({ application: a, onUploadOffer }: { application: MyAdmission;
           )}
           <div className="flex flex-wrap gap-3">
             {a.acceptance.letterDocumentId && (
-              <button type="button" className="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => void save(a.acceptance!.letterDocumentId!, 'acceptance-letter')}>
-                <Download className="size-3.5" /> Acceptance letter
-              </button>
+              <>
+                <ViewFileButton link path={`/api/documents/${a.acceptance.letterDocumentId}/file`} fileName="Acceptance letter" label="the acceptance letter" />
+                <button type="button" className="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => void save(a.acceptance!.letterDocumentId!, 'acceptance-letter')}>
+                  <Download className="size-3.5" /> Acceptance letter
+                </button>
+              </>
             )}
             {a.acceptance.palLetterDocumentId && (
-              <button type="button" className="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => void save(a.acceptance!.palLetterDocumentId!, 'pal-letter')}>
-                <Download className="size-3.5" /> PAL letter
-              </button>
+              <>
+                <ViewFileButton link path={`/api/documents/${a.acceptance.palLetterDocumentId}/file`} fileName="PAL letter" label="the PAL letter" />
+                <button type="button" className="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => void save(a.acceptance!.palLetterDocumentId!, 'pal-letter')}>
+                  <Download className="size-3.5" /> PAL letter
+                </button>
+              </>
             )}
           </div>
         </div>

@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ViewFileButton } from '@/components/file-viewer'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -213,9 +214,12 @@ export function CandidateDocumentsCard({ candidateId, description }: { candidate
                     {s.documentId && s.fileName && (
                       <>
                         {!s.allowsMultipleFiles && (
-                          <Button variant="ghost" size="icon" aria-label={`Download ${s.typeName}`} onClick={() => saveFile(s.documentId!, s.fileName!)}>
-                            <Download />
-                          </Button>
+                          <>
+                            <ViewFileButton path={`/api/documents/${s.documentId}/file`} fileName={s.fileName} label={s.typeName} />
+                            <Button variant="ghost" size="icon" aria-label={`Download ${s.typeName}`} onClick={() => saveFile(s.documentId!, s.fileName!)}>
+                              <Download />
+                            </Button>
+                          </>
                         )}
                         <Button variant="ghost" size="icon" aria-label={`History of ${s.typeName}`} onClick={() => setHistory(s.documentId)}>
                           <History />
@@ -368,9 +372,12 @@ function HistoryDialog({ documentId, onClose }: { documentId: string; onClose: (
                     Version {v.versionNumber} · {v.fileName}
                     {v.removed && <span className="ml-2 text-xs font-normal text-muted-foreground">(taken out)</span>}
                   </span>
-                  <Button variant="ghost" size="icon" aria-label={`Download version ${v.versionNumber}`} onClick={() => saveFile(detail.data!.id, v.fileName, v.versionNumber)}>
-                    <Download />
-                  </Button>
+                  <span className="flex shrink-0 items-center">
+                    <ViewFileButton path={`/api/documents/${detail.data!.id}/file?version=${v.versionNumber}`} fileName={v.fileName} label={`version ${v.versionNumber}`} />
+                    <Button variant="ghost" size="icon" aria-label={`Download version ${v.versionNumber}`} onClick={() => saveFile(detail.data!.id, v.fileName, v.versionNumber)}>
+                      <Download />
+                    </Button>
+                  </span>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Uploaded {formatDateTime(v.uploadedAtUtc)}
@@ -520,9 +527,12 @@ export function ChecklistCard({
                   </Button>
                 )}
                 {s.documentId && s.fileName && !s.allowsMultipleFiles && (
-                  <Button variant="ghost" size="icon" aria-label={`Download ${s.typeName}`} onClick={() => saveFile(s.documentId!, s.fileName!)}>
-                    <Download />
-                  </Button>
+                  <>
+                    <ViewFileButton path={`/api/documents/${s.documentId}/file`} fileName={s.fileName} label={s.typeName} />
+                    <Button variant="ghost" size="icon" aria-label={`Download ${s.typeName}`} onClick={() => saveFile(s.documentId!, s.fileName!)}>
+                      <Download />
+                    </Button>
+                  </>
                 )}
                 {canManageChecklist && !finished && !s.isAutomatic && (
                   <Button

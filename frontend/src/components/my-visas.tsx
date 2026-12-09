@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Field, FormError } from '@/components/form'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { UploadDialog } from '@/components/document-parts'
+import { ViewFileButton } from '@/components/file-viewer'
 import { Button } from '@/components/ui/button'
 import { VisaStatusBadge } from '@/components/visa-status'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -51,7 +52,9 @@ export function MyVisas() {
             )}
             {v.documentsMissing > 0 && (
               <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900">
-                <span className="font-medium">{v.documentsMissing} visa document{v.documentsMissing === 1 ? '' : 's'} still needed.</span>{' '}
+                <span className="font-medium">
+                  {v.documentsMissing} visa document{v.documentsMissing === 1 ? '' : 's'} still needed.
+                </span>{' '}
                 <Link to="/portal/documents" className="underline underline-offset-2">
                   Upload them on your Documents page
                 </Link>
@@ -66,14 +69,20 @@ export function MyVisas() {
                   </Button>
                 )}
                 {v.biometricsLetter && (
-                  <button type="button" className="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => save(v.biometricsLetter!.documentId, v.biometricsLetter!.fileName)}>
-                    <Download className="size-3.5" /> Biometrics letter
-                  </button>
+                  <>
+                    <ViewFileButton link path={`/api/documents/${v.biometricsLetter.documentId}/file`} fileName="Biometrics letter" label="the biometrics letter" />
+                    <button type="button" className="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => save(v.biometricsLetter!.documentId, v.biometricsLetter!.fileName)}>
+                      <Download className="size-3.5" /> Biometrics letter
+                    </button>
+                  </>
                 )}
                 {v.decisionLetter && (
-                  <button type="button" className="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => save(v.decisionLetter!.documentId, v.decisionLetter!.fileName)}>
-                    <Download className="size-3.5" /> Decision letter
-                  </button>
+                  <>
+                    <ViewFileButton link path={`/api/documents/${v.decisionLetter.documentId}/file`} fileName="Decision letter" label="the decision letter" />
+                    <button type="button" className="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => save(v.decisionLetter!.documentId, v.decisionLetter!.fileName)}>
+                      <Download className="size-3.5" /> Decision letter
+                    </button>
+                  </>
                 )}
               </div>
             )}
@@ -90,7 +99,15 @@ export function MyVisas() {
       ))}
       {uploadFor?.biometricsLetterTypeId && (
         <UploadDialog
-          slot={{ documentTypeId: uploadFor.biometricsLetterTypeId, typeName: 'biometrics letter', description: 'The letter you were sent asking for your biometrics.', applicationId: uploadFor.applicationId, applicationLabel: uploadFor.institutionName, tracksExpiry: false, version: uploadFor.biometricsLetter ? 1 : 0 }}
+          slot={{
+            documentTypeId: uploadFor.biometricsLetterTypeId,
+            typeName: 'biometrics letter',
+            description: 'The letter you were sent asking for your biometrics.',
+            applicationId: uploadFor.applicationId,
+            applicationLabel: uploadFor.institutionName,
+            tracksExpiry: false,
+            version: uploadFor.biometricsLetter ? 1 : 0,
+          }}
           onClose={() => setUploadFor(null)}
           onDone={() => void queryClient.invalidateQueries({ queryKey: ['visa', 'mine'] })}
         />

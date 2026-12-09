@@ -7,6 +7,7 @@ import { FormStatusBadge, FormSummary } from '@/components/application-summary'
 import { FormError, SelectField } from '@/components/form'
 import { PageHeader } from '@/components/page-header'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { ViewFileButton } from '@/components/file-viewer'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -233,9 +234,12 @@ export function ApplicationFormCard({ candidateId }: { candidateId: string }) {
                   </span>
                   <span className="flex gap-2">
                     {v.scanDocumentId && (
-                      <Button variant="outline" size="sm" onClick={() => scanFile(v.scanDocumentId!)}>
-                        <FileScan /> Signed scan
-                      </Button>
+                      <>
+                        <Button variant="outline" size="sm" onClick={() => scanFile(v.scanDocumentId!)}>
+                          <FileScan /> Signed scan
+                        </Button>
+                        <ViewFileButton path={`/api/documents/${v.scanDocumentId}/file`} fileName="Signed paper form" label="the signed scan" />
+                      </>
                     )}
                     <Button variant="outline" size="sm" onClick={() => pdf(v.versionNumber)}>
                       <Download /> PDF

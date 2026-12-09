@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Download, FileText, Loader2, RefreshCw, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { ViewFileButton } from '@/components/file-viewer'
 import { Button } from '@/components/ui/button'
 import { ApiError, del, download } from '@/lib/api'
 import { formatFileSize, type DocumentDetail, type DocumentSlot } from '@/lib/documents'
@@ -50,6 +51,7 @@ export function SlotFileList({ slot, canChange, onReplace, onChanged }: { slot: 
               </span>
             </p>
             <div className="flex shrink-0 items-center">
+              <ViewFileButton path={`/api/documents/${slot.documentId}/file?version=${f.versionNumber}`} fileName={f.fileName} />
               <Button variant="ghost" size="icon" aria-label={`Download ${f.fileName}`} onClick={() => save(f.versionNumber, f.fileName)}>
                 <Download />
               </Button>

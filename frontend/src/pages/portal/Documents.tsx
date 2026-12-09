@@ -9,6 +9,7 @@ import { SlotBadge, UploadDialog } from '@/components/document-parts'
 import { FormError } from '@/components/form'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
+import { ViewFileButton } from '@/components/file-viewer'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -171,9 +172,12 @@ function SlotRow({ slot, onUpload, onChanged }: { slot: DocumentSlot; onUpload: 
           ) : (
             <div className="flex gap-2">
               {slot.documentId && !several && (
-                <Button variant="ghost" size="sm" onClick={save} aria-label={`Download ${slot.typeName}`}>
-                  <Download />
-                </Button>
+                <>
+                  <ViewFileButton path={`/api/documents/${slot.documentId}/file`} fileName={slot.fileName ?? 'document'} label={slot.typeName} />
+                  <Button variant="ghost" size="sm" onClick={save} aria-label={`Download ${slot.typeName}`}>
+                    <Download />
+                  </Button>
+                </>
               )}
               {locked ? (
                 <span className="self-center text-xs text-muted-foreground">{fromSchool ? 'Shared with you' : 'Accepted'}</span>

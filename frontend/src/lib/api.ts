@@ -196,15 +196,20 @@ export async function download(path: string, fileName: string): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
-/** Fetches an image or file the API returns and gives back a temporary address for it, for pictures that need the sign-in token (such as a draft's poster). Release it with URL.revokeObjectURL. */
-export async function blobUrl(path: string): Promise<string> {
+/** Fetches a file the API returns and gives back a temporary address for it plus its type, for files that need the sign-in token (a draft's poster, a document to view). Release it with URL.revokeObjectURL. */
+export async function fetchFile(path: string): Promise<{ url: string; type: string }> {
   let response = await send('GET', path)
   if (response.status === 401 && accessToken) {
     const session = await refreshSession()
     if (session) response = await send('GET', path)
   }
   if (!response.ok) throw await toError(response)
-  return URL.createObjectURL(await response.blob())
+  const blob = await response.blob()
+  return { url: URL.createObjectURL(blob), type: (blob.type || response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase() }
+}
+
+export async function blobUrl(path: string): Promise<string> {
+  return (await fetchFile(path)).url
 }
 
 export const get = <T>(path: string) => api<T>('GET', path)
