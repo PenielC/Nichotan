@@ -98,7 +98,12 @@ export default function Landing() {
 
       <EnquirySection />
 
-      <footer className="mx-auto max-w-6xl px-4 py-8 text-sm text-muted-foreground sm:px-6">© {year} Nicho Tan Consulting</footer>
+      <footer className="mx-auto max-w-6xl px-4 py-8 text-sm text-muted-foreground sm:px-6">
+        © {year} Nicho Tan Consulting ·{' '}
+        <Link to="/privacy" className="underline hover:text-foreground">
+          Privacy Policy
+        </Link>
+      </footer>
     </div>
   )
 }

@@ -107,7 +107,9 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-center text-sm text-white/70">{site.footer}</p>
+        <p className="mx-auto max-w-6xl px-4 py-5 text-center text-sm text-white/70">
+          {site.footer} · <Link href="/privacy-policy/" className="underline transition hover:text-leaf">Privacy Policy</Link>
+        </p>
       </div>
     </footer>
   );

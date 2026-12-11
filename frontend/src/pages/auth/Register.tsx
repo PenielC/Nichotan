@@ -59,7 +59,12 @@ export default function Register() {
         <Field label="Phone number (include your country code)" type="tel" inputMode="tel" autoComplete="tel" placeholder="+263 77 123 4567" hint={<PhoneHint value={phoneValue} />} error={errors.phone?.message} {...form.register('phone')} />
         <PasswordField label="Password" required autoComplete="new-password" hint={passwordRule} error={errors.password?.message} {...form.register('password')} />
         <PasswordField label="Confirm password" required autoComplete="new-password" error={errors.confirm?.message} {...form.register('confirm')} />
-        <p className="text-xs text-muted-foreground">We’ll email you a link to confirm your address. Your details are only used to manage your application.</p>
+        <p className="text-xs text-muted-foreground">We’ll email you a link to confirm your address. Your details are only used to manage your application. By creating an account you agree to our{' '}
+          <a href="/privacy" target="_blank" rel="noopener" className="font-medium text-primary hover:underline">
+            Privacy Policy
+          </a>
+          .
+        </p>
         <Button type="submit" size="lg" className="h-11 text-base" disabled={isSubmitting}>
           {isSubmitting && <Loader2 className="animate-spin" />}
           Create account
