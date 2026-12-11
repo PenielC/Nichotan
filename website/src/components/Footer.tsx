@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CookieSettingsButton } from "@/components/CookieConsent";
 import content from "@/content/content.json";
 import { site } from "@/content/site";
 
@@ -108,7 +109,7 @@ export default function Footer() {
 
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-6xl px-4 py-5 text-center text-sm text-white/70">
-          {site.footer} · <Link href="/privacy-policy/" className="underline transition hover:text-leaf">Privacy Policy</Link>
+          {site.footer} · <Link href="/privacy-policy/" className="underline transition hover:text-leaf">Privacy Policy</Link> · <Link href="/cookie-policy/" className="underline transition hover:text-leaf">Cookie Policy</Link> · <CookieSettingsButton />
         </p>
       </div>
     </footer>

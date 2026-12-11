@@ -10,8 +10,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy-policy/" },
 };
 
-const appPolicy = `${site.apiBase}/privacy`;
-
 function H({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-10 text-xl font-semibold text-ink">{children}</h2>;
 }
@@ -31,8 +29,7 @@ export default function PrivacyPolicy() {
           <p>
             Nicho Tan Consulting (&quot;Nicho Tan&quot;, &quot;we&quot;) helps students apply to study abroad. We are based at
             59 Vanpraagh, Milton Park, Harare, Zimbabwe. This policy explains what happens to your personal information when
-            you use <strong>www.nichotan.com</strong>. If you create an account or apply through our application system, the{" "}
-            <a className="underline" href={appPolicy}>student app privacy policy</a> also applies.
+            you use <strong>www.nichotan.com</strong>.
           </p>
 
           <H>What we collect</H>
@@ -74,10 +71,9 @@ export default function PrivacyPolicy() {
 
           <H>Cookies</H>
           <p>
-            Google Analytics and the chat and registration tools store cookies or similar data in your browser. You can block
-            or delete cookies in your browser settings, or use Google&apos;s{" "}
-            <a className="underline" href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">Analytics opt-out add-on</a>.
-            The website still works if you do, though the chat and some forms may not.
+            Google Analytics and the chat window only load if you accept cookies, and you can change your answer with
+            &quot;Cookie settings&quot; at the foot of any page. The map and event registration forms may set cookies of
+            their own. See our <Link className="underline" href="/cookie-policy/">Cookie Policy</Link> for details.
           </p>
 
           <H>How long we keep it</H>
