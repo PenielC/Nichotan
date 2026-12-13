@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { PhoneHint } from '@/components/phone-hint'
 import { phoneAdvice, phoneProblem } from '@/lib/phone'
 import { Briefcase, CheckCircle2, GraduationCap, Loader2, Mail, Phone, Send, Wallet } from 'lucide-react'
+import { AgreementBoxes, consentRequired, termsRequired } from '@/components/agreement-boxes'
 import { Field, FormError, SelectField } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -29,9 +30,11 @@ interface Values {
   destination: DestinationInterest | ''
   message: string
   website: string
+  acceptTerms: boolean
+  acceptDataConsent: boolean
 }
 
-const empty: Values = { name: '', email: '', phone: '', qualification: '', year: '', programme: '', guidance: false, destination: '', message: '', website: '' }
+const empty: Values = { name: '', email: '', phone: '', qualification: '', year: '', programme: '', guidance: false, destination: '', message: '', website: '', acceptTerms: false, acceptDataConsent: false }
 
 function check(v: Values): Record<string, string> {
   const e: Record<string, string> = {}
@@ -44,6 +47,8 @@ function check(v: Values): Record<string, string> {
   if (!Number.isInteger(year) || year < 1950 || year > thisYear + 8) e.year = 'Enter the year you graduated, or expect to.'
   if (!v.programme.trim() && !v.guidance) e.programme = 'Name a programme, or tick that you’d like guidance.'
   if (!v.destination) e.destination = 'Let us know what you think of Canada and Germany.'
+  if (!v.acceptTerms) e.acceptTerms = termsRequired
+  if (!v.acceptDataConsent) e.acceptDataConsent = consentRequired
   return e
 }
 
@@ -75,6 +80,8 @@ export function EnquirySection() {
         destinationInterest: values.destination,
         message: values.message.trim() || null,
         website: values.website,
+        acceptTerms: values.acceptTerms,
+        acceptDataConsent: values.acceptDataConsent,
       })
       setSent(true)
     } catch (error) {
@@ -181,6 +188,12 @@ export function EnquirySection() {
                     <input tabIndex={-1} autoComplete="off" value={values.website} onChange={(e) => set('website', e.target.value)} />
                   </label>
                 </div>
+
+                <AgreementBoxes
+                  value={{ acceptTerms: values.acceptTerms, acceptDataConsent: values.acceptDataConsent }}
+                  onChange={(v) => setValues((current) => ({ ...current, ...v }))}
+                  errors={{ acceptTerms: errors.acceptTerms, acceptDataConsent: errors.acceptDataConsent }}
+                />
 
                 <Button type="submit" size="lg" className="h-12 text-base" disabled={busy}>
                   {busy ? <Loader2 className="animate-spin" /> : <Send />} Send my enquiry

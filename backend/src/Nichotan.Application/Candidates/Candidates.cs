@@ -11,9 +11,9 @@ using Nichotan.Domain.Identity;
 
 namespace Nichotan.Application.Candidates;
 
-public record CandidateProfileResult(Guid Id, Guid UserId, string FirstName, string LastName, string Email, string? Phone, DateTime CreatedAtUtc)
+public record CandidateProfileResult(Guid Id, Guid UserId, string FirstName, string LastName, string Email, string? Phone, DateTime CreatedAtUtc, DateTime? AgreedAtUtc)
 {
-    public static CandidateProfileResult From(CandidateProfile p) => new(p.Id, p.UserId, p.FirstName, p.LastName, p.Email, p.Phone, p.CreatedAtUtc);
+    public static CandidateProfileResult From(CandidateProfile p) => new(p.Id, p.UserId, p.FirstName, p.LastName, p.Email, p.Phone, p.CreatedAtUtc, p.AgreedAtUtc);
 }
 
 // ─────────────────────────── The candidate's own profile ───────────────────────────
@@ -59,6 +59,32 @@ public class UpdateMyCandidateProfileHandler(IAppDbContext db, IIdentityService 
         await db.SaveChangesAsync(cancellationToken);
         await identity.SetNameAsync(userId, profile.FirstName, profile.LastName, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        return CandidateProfileResult.From(profile);
+    }
+}
+
+/// <summary>For students who haven't agreed yet, mostly those whose account staff created: the portal asks before anything else.</summary>
+public record AcceptMyAgreementCommand(bool AcceptTerms, bool AcceptDataConsent) : ICommand<CandidateProfileResult>;
+
+public class AcceptMyAgreementValidator : AbstractValidator<AcceptMyAgreementCommand>
+{
+    public AcceptMyAgreementValidator()
+    {
+        RuleFor(x => x.AcceptTerms).MustBeAcceptedTerms();
+        RuleFor(x => x.AcceptDataConsent).MustBeGivenConsent();
+    }
+}
+
+public class AcceptMyAgreementHandler(IAppDbContext db, IAuditLog audit, ICurrentUser current, IClock clock) : ICommandHandler<AcceptMyAgreementCommand, CandidateProfileResult>
+{
+    public async ValueTask<CandidateProfileResult> Handle(AcceptMyAgreementCommand command, CancellationToken cancellationToken)
+    {
+        var userId = current.RequireAny(Roles.Candidate);
+        var profile = await db.CandidateProfiles.FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken)
+            ?? throw new NotFoundException("Candidate profile not found.");
+        profile.Agree(clock.UtcNow);
+        audit.Add(AuditAction.CandidateAgreedToTerms, entityType: nameof(CandidateProfile), entityId: profile.Id.ToString(), details: new { version = profile.AgreedVersion });
+        await db.SaveChangesAsync(cancellationToken);
         return CandidateProfileResult.From(profile);
     }
 }

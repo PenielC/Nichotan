@@ -1,7 +1,10 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { FileText, FolderOpen, GraduationCap, Home, LogOut, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react'
+import { AgreementGate } from '@/components/agreement-gate'
 import { Crest, Wordmark } from '@/components/brand'
 import { Button } from '@/components/ui/button'
+import { get, type CandidateProfile } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 
@@ -19,6 +22,8 @@ const nav: { to: string; label: string; icon: LucideIcon; phone?: boolean }[] = 
 export default function PortalLayout() {
   const { signOut } = useAuth()
   const navigate = useNavigate()
+  const profile = useQuery({ queryKey: ['candidates', 'me'], queryFn: () => get<CandidateProfile>('/api/candidates/me') })
+  const mustAgree = profile.data?.agreedAtUtc === null
   const out = async () => {
     await signOut()
     navigate('/login?notice=signed-out', { replace: true })
@@ -51,7 +56,7 @@ export default function PortalLayout() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-        <Outlet />
+        {mustAgree ? <AgreementGate /> : <Outlet />}
       </main>
       <nav aria-label="Portal" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t bg-card sm:hidden">
         {nav.filter((n) => n.phone !== false).map(({ to, label, icon: Icon }) => (

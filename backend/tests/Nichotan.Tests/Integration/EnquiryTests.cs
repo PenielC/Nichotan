@@ -10,6 +10,8 @@ public class EnquiryTests(ApiFactory api)
 {
     private static object Enquiry(string name, string? email = "ask@example.test", string? phone = null, string? programme = "Nursing", bool guidance = false, int year = 2022, string? website = null) => new
     {
+        acceptTerms = true,
+        acceptDataConsent = true,
         name,
         email,
         phone,
@@ -64,6 +66,8 @@ public class EnquiryTests(ApiFactory api)
 
     private static object WebsiteMessage(string name, string? email = "visitor@example.test", string? phone = null, string? message = "I would like to study in Canada.", string? website = null) => new
     {
+        acceptTerms = true,
+        acceptDataConsent = true,
         name,
         email,
         phone,

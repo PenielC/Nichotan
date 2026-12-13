@@ -29,6 +29,7 @@ public class CandidateProfileConfiguration : IEntityTypeConfiguration<CandidateP
         b.Property(p => p.LastName).HasMaxLength(100).IsRequired();
         b.Property(p => p.Email).HasMaxLength(256).IsRequired();
         b.Property(p => p.Phone).HasMaxLength(30);
+        b.Property(p => p.AgreedVersion).HasMaxLength(20);
         b.Ignore(p => p.FullName);
         b.HasOne<AppUser>().WithOne().HasForeignKey<CandidateProfile>(p => p.UserId).OnDelete(DeleteBehavior.Restrict);
     }
@@ -317,6 +318,7 @@ public class EnquiryConfiguration : IEntityTypeConfiguration<Enquiry>
         b.Property(e => e.StaffNote).HasMaxLength(2000);
         b.Property(e => e.HandledByEmail).HasMaxLength(256);
         b.Property(e => e.FirstViewedByEmail).HasMaxLength(256);
+        b.Property(e => e.AgreedVersion).HasMaxLength(20);
         b.HasIndex(e => new { e.Status, e.CreatedAtUtc });
     }
 }

@@ -8,7 +8,7 @@ using Nichotan.Application.Staff;
 
 namespace Nichotan.Api.Controllers;
 
-public record RegisterRequest(string FirstName, string LastName, string Email, string Password, string? Phone);
+public record RegisterRequest(string FirstName, string LastName, string Email, string Password, string? Phone, bool AcceptTerms, bool AcceptDataConsent);
 public record LoginRequest(string Email, string Password);
 public record MfaLoginRequest(string ChallengeToken, string Code, bool IsRecoveryCode = false);
 public record TokenRequest(string Token);
@@ -39,7 +39,7 @@ public class AuthController(ISender sender) : ControllerBase
     [EnableRateLimiting(RateLimits.Auth)]
     [HttpPost("register")]
     public async Task<SessionResponse> Register(RegisterRequest request, CancellationToken cancellationToken) =>
-        Start(await sender.Send(new RegisterCandidateCommand(request.FirstName, request.LastName, request.Email, request.Password, request.Phone), cancellationToken));
+        Start(await sender.Send(new RegisterCandidateCommand(request.FirstName, request.LastName, request.Email, request.Password, request.Phone, request.AcceptTerms, request.AcceptDataConsent), cancellationToken));
 
     [AllowAnonymous]
     [EnableRateLimiting(RateLimits.Auth)]

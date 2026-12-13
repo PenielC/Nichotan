@@ -92,6 +92,17 @@ public class Enquiry : Entity
         };
     }
 
+    /// <summary>When the sender accepted the terms and consented to us using their details. Empty for enquiries sent before we asked.</summary>
+    public DateTime? AgreedAtUtc { get; private set; }
+
+    public string? AgreedVersion { get; private set; }
+
+    public void RecordAgreement(DateTime nowUtc)
+    {
+        AgreedAtUtc = nowUtc;
+        AgreedVersion = Agreement.CurrentVersion;
+    }
+
     public string Name { get; private set; } = string.Empty;
     public string? Email { get; private set; }
     public string? Phone { get; private set; }

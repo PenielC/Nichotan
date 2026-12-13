@@ -36,6 +36,12 @@ public static class RuleExtensions
     public static IRuleBuilderOptions<T, string> Password<T>(this IRuleBuilder<T, string> rule) =>
         rule.NotEmpty().MinimumLength(10).MaximumLength(128).WithMessage("Use at least 10 characters.");
 
+    public static IRuleBuilderOptions<T, bool> MustBeAcceptedTerms<T>(this IRuleBuilder<T, bool> rule) =>
+        rule.Equal(true).WithMessage("Tick the box to accept the Terms and Conditions.");
+
+    public static IRuleBuilderOptions<T, bool> MustBeGivenConsent<T>(this IRuleBuilder<T, bool> rule) =>
+        rule.Equal(true).WithMessage("Tick the box to consent to us using your information.");
+
     public static IRuleBuilderOptions<T, string> PersonName<T>(this IRuleBuilder<T, string> rule) =>
         rule.NotEmpty().MaximumLength(100);
 }

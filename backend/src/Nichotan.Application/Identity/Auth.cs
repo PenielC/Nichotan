@@ -12,7 +12,7 @@ namespace Nichotan.Application.Identity;
 
 // ─────────────────────────── Candidate self-registration ───────────────────────────
 
-public record RegisterCandidateCommand(string FirstName, string LastName, string Email, string Password, string? Phone) : ICommand<AuthSession>;
+public record RegisterCandidateCommand(string FirstName, string LastName, string Email, string Password, string? Phone, bool AcceptTerms, bool AcceptDataConsent) : ICommand<AuthSession>;
 
 public class RegisterCandidateValidator : AbstractValidator<RegisterCandidateCommand>
 {
@@ -23,6 +23,8 @@ public class RegisterCandidateValidator : AbstractValidator<RegisterCandidateCom
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
         RuleFor(x => x.Password).Password();
         RuleFor(x => x.Phone).MaximumLength(30).MustBeInternationalNumber();
+        RuleFor(x => x.AcceptTerms).MustBeAcceptedTerms();
+        RuleFor(x => x.AcceptDataConsent).MustBeGivenConsent();
     }
 }
 
@@ -33,6 +35,7 @@ public class RegisterCandidateHandler(
     SessionIssuer sessions,
     IEmailSender email,
     IAppUrls urls,
+    IClock clock,
     ILogger<RegisterCandidateHandler> logger) : ICommandHandler<RegisterCandidateCommand, AuthSession>
 {
     public async ValueTask<AuthSession> Handle(RegisterCandidateCommand command, CancellationToken cancellationToken)
@@ -42,7 +45,9 @@ public class RegisterCandidateHandler(
         var userId = await identity.CreateAsync(command.Email, command.Password, command.FirstName, command.LastName, [Roles.Candidate], emailConfirmed: false, cancellationToken);
         var user = (await identity.FindByIdAsync(userId, cancellationToken))!;
 
-        db.CandidateProfiles.Add(new CandidateProfile(userId, command.FirstName, command.LastName, user.Email, PhoneNumbers.Normalise(command.Phone)));
+        var profile = new CandidateProfile(userId, command.FirstName, command.LastName, user.Email, PhoneNumbers.Normalise(command.Phone));
+        profile.Agree(clock.UtcNow);
+        db.CandidateProfiles.Add(profile);
         var verifyToken = await sessions.IssueLinkTokenAsync(userId, AuthTokenPurpose.EmailVerification, LinkLifetimes.EmailVerification, cancellationToken);
         audit.Add(AuditAction.CandidateRegistered, entityType: "User", entityId: userId.ToString(), actorUserId: userId, actorEmail: user.Email);
         var session = sessions.Issue(user, mfaSatisfied: false);

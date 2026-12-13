@@ -44,7 +44,7 @@ public class SessionTests(ApiFactory api)
     {
         // Cookies handled by hand here, to play both the browser and a thief holding a copied cookie.
         var client = api.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
-        var register = await client.PostAsJsonAsync("/api/auth/register", new { firstName = "A", lastName = "B", email = Flows.NewEmail(), password = "Candidate-Pass-2026" });
+        var register = await client.PostAsJsonAsync("/api/auth/register", new { acceptTerms = true, acceptDataConsent = true, firstName = "A", lastName = "B", email = Flows.NewEmail(), password = "Candidate-Pass-2026" });
         var original = RefreshCookieOf(register);
 
         var rotate = Refresh();

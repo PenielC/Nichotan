@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Link, useNavigate } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
+import { AgreementBoxes, consentRequired, termsRequired } from '@/components/agreement-boxes'
 import { Button } from '@/components/ui/button'
 import { Field, FormError, PasswordField } from '@/components/form'
 import { applyServerErrors, passwordRule } from '@/lib/form-errors'
@@ -14,7 +15,16 @@ import { PhoneHint } from '@/components/phone-hint'
 import { email, password, personName, phone } from '@/lib/schemas'
 
 const schema = z
-  .object({ firstName: personName('first name'), lastName: personName('last name'), email, phone, password, confirm: z.string() })
+  .object({
+    firstName: personName('first name'),
+    lastName: personName('last name'),
+    email,
+    phone,
+    password,
+    confirm: z.string(),
+    acceptTerms: z.boolean().refine((v) => v, termsRequired),
+    acceptDataConsent: z.boolean().refine((v) => v, consentRequired),
+  })
   .refine((v) => v.password === v.confirm, { message: 'The passwords don’t match.', path: ['confirm'] })
 type Values = z.infer<typeof schema>
 
@@ -22,14 +32,15 @@ export default function Register() {
   const { begin } = useAuth()
   const navigate = useNavigate()
   const [formError, setFormError] = useState<string | null>(null)
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { firstName: '', lastName: '', email: '', phone: '', password: '', confirm: '' } })
+  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { firstName: '', lastName: '', email: '', phone: '', password: '', confirm: '', acceptTerms: false, acceptDataConsent: false } })
   const phoneValue = useWatch({ control: form.control, name: 'phone' })
-  const { errors, isSubmitting } = form.formState
+  const [acceptTerms, acceptDataConsent] = useWatch({ control: form.control, name: ['acceptTerms', 'acceptDataConsent'] })
+  const { errors, isSubmitting, isSubmitted } = form.formState
 
-  const submit = form.handleSubmit(async ({ firstName, lastName, email, phone, password }) => {
+  const submit = form.handleSubmit(async ({ firstName, lastName, email, phone, password, acceptTerms, acceptDataConsent }) => {
     setFormError(null)
     try {
-      begin(await post<Session>('/api/auth/register', { firstName, lastName, email, password, phone: phone || null }))
+      begin(await post<Session>('/api/auth/register', { firstName, lastName, email, password, phone: phone || null, acceptTerms, acceptDataConsent }))
       navigate('/portal', { replace: true })
     } catch (error) {
       setFormError(applyServerErrors(error, ['firstName', 'lastName', 'email', 'phone', 'password'], form.setError))
@@ -59,12 +70,15 @@ export default function Register() {
         <Field label="Phone number (include your country code)" type="tel" inputMode="tel" autoComplete="tel" placeholder="+263 77 123 4567" hint={<PhoneHint value={phoneValue} />} error={errors.phone?.message} {...form.register('phone')} />
         <PasswordField label="Password" required autoComplete="new-password" hint={passwordRule} error={errors.password?.message} {...form.register('password')} />
         <PasswordField label="Confirm password" required autoComplete="new-password" error={errors.confirm?.message} {...form.register('confirm')} />
-        <p className="text-xs text-muted-foreground">We’ll email you a link to confirm your address. Your details are only used to manage your application. By creating an account you agree to our{' '}
-          <a href="/privacy" target="_blank" rel="noopener" className="font-medium text-primary hover:underline">
-            Privacy Policy
-          </a>
-          .
-        </p>
+        <AgreementBoxes
+          value={{ acceptTerms, acceptDataConsent }}
+          onChange={(v) => {
+            form.setValue('acceptTerms', v.acceptTerms, { shouldValidate: isSubmitted })
+            form.setValue('acceptDataConsent', v.acceptDataConsent, { shouldValidate: isSubmitted })
+          }}
+          errors={{ acceptTerms: errors.acceptTerms?.message, acceptDataConsent: errors.acceptDataConsent?.message }}
+        />
+        <p className="text-xs text-muted-foreground">We’ll email you a link to confirm your address.</p>
         <Button type="submit" size="lg" className="h-11 text-base" disabled={isSubmitting}>
           {isSubmitting && <Loader2 className="animate-spin" />}
           Create account

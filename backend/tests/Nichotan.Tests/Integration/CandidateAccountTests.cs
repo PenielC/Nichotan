@@ -29,7 +29,7 @@ public class CandidateAccountTests(ApiFactory api)
     public async Task Registration_sets_the_refresh_token_as_a_secure_http_only_cookie_only()
     {
         var client = api.NewClient();
-        var response = await client.PostAsJsonAsync("/api/auth/register", new { firstName = "A", lastName = "B", email = Flows.NewEmail(), password = "Candidate-Pass-2026" });
+        var response = await client.PostAsJsonAsync("/api/auth/register", new { acceptTerms = true, acceptDataConsent = true, firstName = "A", lastName = "B", email = Flows.NewEmail(), password = "Candidate-Pass-2026" });
 
         var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("nichotan_refresh="));
         cookie.Should().ContainEquivalentOf("httponly").And.ContainEquivalentOf("secure").And.ContainEquivalentOf("samesite=strict").And.Contain("path=/api/auth");
@@ -53,7 +53,7 @@ public class CandidateAccountTests(ApiFactory api)
     public async Task A_second_account_with_the_same_email_is_refused_whatever_the_case()
     {
         var (_, _, email, _) = await Flows.RegisterCandidateAsync(api);
-        var response = await api.NewClient().PostAsJsonAsync("/api/auth/register", new { firstName = "A", lastName = "B", email = email.ToUpperInvariant(), password = "Candidate-Pass-2026" });
+        var response = await api.NewClient().PostAsJsonAsync("/api/auth/register", new { acceptTerms = true, acceptDataConsent = true, firstName = "A", lastName = "B", email = email.ToUpperInvariant(), password = "Candidate-Pass-2026" });
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
@@ -61,11 +61,11 @@ public class CandidateAccountTests(ApiFactory api)
     public async Task Weak_passwords_and_invalid_fields_are_refused()
     {
         var client = api.NewClient();
-        (await client.PostAsJsonAsync("/api/auth/register", new { firstName = "A", lastName = "B", email = Flows.NewEmail(), password = "short" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var noDigit = await client.PostAsJsonAsync("/api/auth/register", new { firstName = "A", lastName = "B", email = Flows.NewEmail(), password = "OnlyLettersHere" });
+        (await client.PostAsJsonAsync("/api/auth/register", new { acceptTerms = true, acceptDataConsent = true, firstName = "A", lastName = "B", email = Flows.NewEmail(), password = "short" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var noDigit = await client.PostAsJsonAsync("/api/auth/register", new { acceptTerms = true, acceptDataConsent = true, firstName = "A", lastName = "B", email = Flows.NewEmail(), password = "OnlyLettersHere" });
         noDigit.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await noDigit.Detail()).Should().Contain("digit");
-        (await client.PostAsJsonAsync("/api/auth/register", new { firstName = "", lastName = "B", email = "not-an-email", password = "Candidate-Pass-2026" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await client.PostAsJsonAsync("/api/auth/register", new { acceptTerms = true, acceptDataConsent = true, firstName = "", lastName = "B", email = "not-an-email", password = "Candidate-Pass-2026" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]

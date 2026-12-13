@@ -42,9 +42,11 @@ export interface CandidateProfile {
   email: string
   phone: string | null
   createdAtUtc: string
+  /** When they accepted the terms and gave consent. Null if they never have. */
+  agreedAtUtc: string | null
 }
 
-export type CandidateSummary = Omit<CandidateProfile, 'userId'>
+export type CandidateSummary = Omit<CandidateProfile, 'userId' | 'agreedAtUtc'>
 
 export interface Paged<T> {
   items: T[]

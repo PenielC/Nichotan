@@ -9,6 +9,7 @@ import Register from '@/pages/auth/Register'
 import { AcceptInvitation, ForgotPassword, ResetPassword, StudentWelcome, VerifyEmail } from '@/pages/auth/TokenPages'
 import Landing from '@/pages/Landing'
 import Privacy from '@/pages/Privacy'
+import Terms from '@/pages/Terms'
 import Application from '@/pages/portal/Application'
 import Applications from '@/pages/portal/Applications'
 import Documents from '@/pages/portal/Documents'
@@ -35,6 +36,7 @@ import Team from '@/pages/staff/Team'
 export const router = createBrowserRouter([
   { path: '/', element: <Landing /> },
   { path: '/privacy', element: <Privacy /> },
+  { path: '/terms', element: <Terms /> },
   {
     element: <GuestOnly />,
     children: [

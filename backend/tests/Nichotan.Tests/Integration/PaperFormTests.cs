@@ -43,8 +43,8 @@ public class PaperFormTests(ApiFactory api)
         return await client.PostAsync("/api/documents", form);
     }
 
-    private static object Paper(Guid scan, object? data = null, string signedOn = "2026-12-01", bool confirmed = true) =>
-        new { data = data ?? Data(), signerName = "Tanaka Moyo", signedOn, scanDocumentId = scan, signatureConfirmed = confirmed, declarationVersion = "1" };
+    private static object Paper(Guid scan, object? data = null, string signedOn = "2026-12-01", bool confirmed = true, bool consented = true) =>
+        new { data = data ?? Data(), signerName = "Tanaka Moyo", signedOn, scanDocumentId = scan, signatureConfirmed = confirmed, consentConfirmed = consented, declarationVersion = "2" };
 
     private static async Task<Guid> CandidateIdAsync(HttpClient candidate) => (await (await candidate.GetAsync("/api/candidates/me")).Read<JsonElement>()).GetProperty("id").GetGuid();
 
@@ -67,6 +67,7 @@ public class PaperFormTests(ApiFactory api)
 
         // Staff must confirm the signature, and the answers must be complete.
         (await admin.PostAsJsonAsync($"/api/application-forms/{candidateId}/paper", Paper(scan, confirmed: false))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await admin.PostAsJsonAsync($"/api/application-forms/{candidateId}/paper", Paper(scan, consented: false))).StatusCode.Should().Be(HttpStatusCode.BadRequest, "an older paper form without the consent can't be recorded");
         (await admin.PostAsJsonAsync($"/api/application-forms/{candidateId}/paper", Paper(scan, data: new { personal = new { firstName = "Tanaka" } }))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await admin.PostAsJsonAsync($"/api/application-forms/{candidateId}/paper", Paper(scan, signedOn: DateTime.UtcNow.AddDays(2).ToString("yyyy-MM-dd")))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 

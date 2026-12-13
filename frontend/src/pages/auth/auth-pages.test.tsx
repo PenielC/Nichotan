@@ -69,6 +69,8 @@ describe('Register', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByText('Enter your first name.')).toBeInTheDocument()
     expect(screen.getByText('Enter your email address.')).toBeInTheDocument()
+    expect(screen.getByText('Tick the box to accept the Terms and Conditions.')).toBeInTheDocument()
+    expect(screen.getByText('Tick the box to consent to us using your information.')).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -80,6 +82,8 @@ describe('Register', () => {
     await userEvent.type(screen.getByLabelText(/Email address/), 'taken@example.com')
     await userEvent.type(screen.getByLabelText(/^Password/), 'Candidate-Pass-2026')
     await userEvent.type(screen.getByLabelText(/Confirm password/), 'Candidate-Pass-2026')
+    await userEvent.click(screen.getByRole('checkbox', { name: /I accept the/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /I consent to/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByText('An account with this email already exists.')).toBeInTheDocument()
     expect(screen.getByLabelText(/Email address/)).toHaveAttribute('aria-invalid', 'true')

@@ -20,10 +20,12 @@ public record SubmitEnquiryRequest(
     bool OpenToGuidance,
     DestinationInterest DestinationInterest,
     string? Message,
-    string? Website);
+    string? Website,
+    bool AcceptTerms,
+    bool AcceptDataConsent);
 
 /// <summary>The website's short "Send a Message" form. <c>Website</c> is the same hidden trap field as on the landing-page form.</summary>
-public record SubmitWebsiteMessageRequest(string Name, string? Email, string? Phone, string Message, string? Website);
+public record SubmitWebsiteMessageRequest(string Name, string? Email, string? Phone, string Message, string? Website, bool AcceptTerms, bool AcceptDataConsent);
 
 public record UpdateEnquiryRequest(EnquiryStatus Status, string? StaffNote);
 
@@ -40,7 +42,7 @@ public class EnquiriesController(ISender sender) : ControllerBase
         // A bot that filled the hidden field gets the same answer as a person, and nothing is saved.
         if (!string.IsNullOrWhiteSpace(request.Website)) return NoContent();
         await sender.Send(
-            new SubmitEnquiryCommand(request.Name, request.Email, request.Phone, request.HighestQualification, request.GraduationYear, request.PreferredProgramme, request.OpenToGuidance, request.DestinationInterest, request.Message),
+            new SubmitEnquiryCommand(request.Name, request.Email, request.Phone, request.HighestQualification, request.GraduationYear, request.PreferredProgramme, request.OpenToGuidance, request.DestinationInterest, request.Message, request.AcceptTerms, request.AcceptDataConsent),
             cancellationToken);
         return NoContent();
     }
@@ -52,7 +54,7 @@ public class EnquiriesController(ISender sender) : ControllerBase
     public async Task<IActionResult> SubmitWebsiteMessage(SubmitWebsiteMessageRequest request, CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(request.Website)) return NoContent();
-        await sender.Send(new SubmitWebsiteMessageCommand(request.Name, request.Email, request.Phone, request.Message), cancellationToken);
+        await sender.Send(new SubmitWebsiteMessageCommand(request.Name, request.Email, request.Phone, request.Message, request.AcceptTerms, request.AcceptDataConsent), cancellationToken);
         return NoContent();
     }
 

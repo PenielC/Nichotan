@@ -16,7 +16,7 @@ public static class Flows
         var client = api.NewClient();
         email ??= NewEmail("cand");
         const string password = "Candidate-Pass-2026";
-        var session = await (await client.PostAsJsonAsync("/api/auth/register", new { firstName = "Test", lastName = "Candidate", email, password })).Read<SessionDto>();
+        var session = await (await client.PostAsJsonAsync("/api/auth/register", new { acceptTerms = true, acceptDataConsent = true, firstName = "Test", lastName = "Candidate", email, password })).Read<SessionDto>();
         client.UseToken(session.AccessToken);
         return (client, session, email, password);
     }

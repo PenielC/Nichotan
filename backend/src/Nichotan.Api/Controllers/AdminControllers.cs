@@ -11,6 +11,7 @@ namespace Nichotan.Api.Controllers;
 
 public record InviteStaffRequest(string Email, string FirstName, string LastName, IReadOnlyList<string> Roles);
 public record RolesRequest(IReadOnlyList<string> Roles);
+public record AgreementRequest(bool AcceptTerms, bool AcceptDataConsent);
 public record UpdateProfileRequest(string FirstName, string LastName, string? Phone);
 
 /// <summary>Staff accounts. Administrators only.</summary>
@@ -60,6 +61,12 @@ public class CandidatesController(ISender sender) : ControllerBase
     [HttpPut("me")]
     public async Task<CandidateProfileResult> UpdateMyProfile(UpdateProfileRequest request, CancellationToken cancellationToken) =>
         await sender.Send(new UpdateMyCandidateProfileCommand(request.FirstName, request.LastName, request.Phone), cancellationToken);
+
+    /// <summary>The signed-in candidate accepts the Terms and Conditions and consents to us using their data.</summary>
+    [Authorize(Policy = Policies.Candidate)]
+    [HttpPost("me/agreement")]
+    public async Task<CandidateProfileResult> Agree(AgreementRequest request, CancellationToken cancellationToken) =>
+        await sender.Send(new AcceptMyAgreementCommand(request.AcceptTerms, request.AcceptDataConsent), cancellationToken);
 
     [Authorize(Policy = Policies.CaseWorker)]
     [HttpGet]

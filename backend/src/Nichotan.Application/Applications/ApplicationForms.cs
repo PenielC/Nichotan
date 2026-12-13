@@ -37,6 +37,7 @@ public record ApplicationFormResult(
     DateTime? ReopenedAtUtc,
     string DeclarationVersion,
     string DeclarationText,
+    string ConsentText,
     IReadOnlyList<FormVersionSummary> Versions,
     bool DraftSavedByStaff = false);
 
@@ -83,12 +84,12 @@ internal static class FormMapping
         var data = FormJson.Deserialize(form.DataJson);
         return new ApplicationFormResult(
             form.Id, form.CandidateId, form.Status, form.IsEditable, data, LevelOf(data), form.CurrentVersion, form.SubmittedAtUtc,
-            form.ReopenReason, form.ReopenedAtUtc, Declaration.CurrentVersion, Declaration.Text, versions, form.DraftSavedByStaff);
+            form.ReopenReason, form.ReopenedAtUtc, Declaration.CurrentVersion, Declaration.Text, Declaration.ConsentText, versions, form.DraftSavedByStaff);
     }
 
     /// <summary>What the form looks like before anything is saved: the details already known from the account.</summary>
     public static ApplicationFormResult EmptyFor(CandidateProfile profile) => new(
-        null, profile.Id, FormStatus.Draft, true, Prefill(profile), null, 0, null, null, null, Declaration.CurrentVersion, Declaration.Text, []);
+        null, profile.Id, FormStatus.Draft, true, Prefill(profile), null, 0, null, null, null, Declaration.CurrentVersion, Declaration.Text, Declaration.ConsentText, []);
 
     public static ApplicationFormData Prefill(CandidateProfile profile) => new()
     {
@@ -348,7 +349,7 @@ public class SaveMyApplicationDraftHandler(IAppDbContext db, ICurrentUser curren
 }
 
 /// <summary>Submits the saved form with the candidate's signature. The form is locked afterwards.</summary>
-public record SubmitMyApplicationCommand(string SignerName, string? SignatureImage, bool AcceptDeclaration, string DeclarationVersion) : ICommand<ApplicationFormResult>;
+public record SubmitMyApplicationCommand(string SignerName, string? SignatureImage, bool AcceptDeclaration, string DeclarationVersion, bool AcceptDataConsent) : ICommand<ApplicationFormResult>;
 
 public class SubmitMyApplicationValidator : AbstractValidator<SubmitMyApplicationCommand>
 {
@@ -357,6 +358,7 @@ public class SubmitMyApplicationValidator : AbstractValidator<SubmitMyApplicatio
         RuleFor(x => x.SignerName).NotEmpty().MaximumLength(200);
         RuleFor(x => x.SignatureImage).NotEmpty().MaximumLength(400_000);
         RuleFor(x => x.AcceptDeclaration).Equal(true).WithMessage("Tick the box to confirm the declaration.");
+        RuleFor(x => x.AcceptDataConsent).Equal(true).WithMessage("Tick the box to consent to us collecting and using your information.");
     }
 }
 
@@ -383,9 +385,9 @@ public class SubmitMyApplicationHandler(
         if (!result.IsValid) throw new RequestValidationException(result.Errors);
 
         var now = clock.UtcNow;
-        var contentHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{form.DataJson}\n{Declaration.CurrentVersion}\n{Declaration.Text}"))).ToLowerInvariant();
+        var contentHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{form.DataJson}\n{Declaration.CurrentVersion}\n{Declaration.SignedText}"))).ToLowerInvariant();
         var signature = await signer.SignAsync(
-            new SignatureRequest(command.SignerName, command.SignatureImage, contentHash, current.IpAddress, now, Declaration.CurrentVersion, Declaration.Text), cancellationToken);
+            new SignatureRequest(command.SignerName, command.SignatureImage, contentHash, current.IpAddress, now, Declaration.CurrentVersion, Declaration.SignedText), cancellationToken);
 
         var version = form.Submit(userId, now, contentHash, signature);
         db.ApplicationFormVersions.Add(version);
@@ -593,7 +595,8 @@ public class SaveApplicationFormDraftHandler(IAppDbContext db, ICurrentUser curr
 /// <param name="SignedOn">The date written next to the signature.</param>
 /// <param name="ScanDocumentId">The uploaded scan of the signed form.</param>
 /// <param name="SignatureConfirmed">Staff confirm the scan shows the student's signature on the declaration.</param>
-public record SubmitPaperApplicationFormCommand(Guid CandidateId, ApplicationFormData Data, string SignerName, DateOnly SignedOn, Guid ScanDocumentId, bool SignatureConfirmed, string DeclarationVersion)
+/// <param name="ConsentConfirmed">Staff confirm the scan shows the student agreed to the data consent. Older paper forms don't have it.</param>
+public record SubmitPaperApplicationFormCommand(Guid CandidateId, ApplicationFormData Data, string SignerName, DateOnly SignedOn, Guid ScanDocumentId, bool SignatureConfirmed, string DeclarationVersion, bool ConsentConfirmed)
     : ICommand<ApplicationFormResult>;
 
 public class SubmitPaperApplicationFormValidator : AbstractValidator<SubmitPaperApplicationFormCommand>
@@ -603,6 +606,7 @@ public class SubmitPaperApplicationFormValidator : AbstractValidator<SubmitPaper
         RuleFor(x => x.Data).NotNull();
         RuleFor(x => x.SignerName).NotEmpty().MaximumLength(200);
         RuleFor(x => x.SignatureConfirmed).Equal(true).WithMessage("Confirm the form is signed by the student.");
+        RuleFor(x => x.ConsentConfirmed).Equal(true).WithMessage("Confirm the student agreed to the data consent on the paper form.");
         RuleFor(x => x.SignedOn).Must(d => d.Year >= 2000).WithMessage("Enter the date the form was signed.");
         RuleFor(x => x.ScanDocumentId).NotEmpty().WithMessage("Upload the scan of the signed form.");
     }
@@ -651,10 +655,10 @@ public class SubmitPaperApplicationFormHandler(
             form.SaveDraft(command.Data);
         }
 
-        var contentHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{form.DataJson}\n{Declaration.CurrentVersion}\n{Declaration.Text}"))).ToLowerInvariant();
+        var contentHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{form.DataJson}\n{Declaration.CurrentVersion}\n{Declaration.SignedText}"))).ToLowerInvariant();
         var signature = new SignatureEvidence(
             PaperSignature.ProviderName, command.SignerName.Trim(), command.SignedOn.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ipAddress: null, image: null,
-            externalReference: scan.Id.ToString(), Declaration.CurrentVersion, Declaration.Text);
+            externalReference: scan.Id.ToString(), Declaration.CurrentVersion, Declaration.SignedText);
         var version = form.Submit(staffId, now, contentHash, signature);
         db.ApplicationFormVersions.Add(version);
 

@@ -102,6 +102,10 @@ export default function Landing() {
         © {year} Nicho Tan Consulting ·{' '}
         <Link to="/privacy" className="underline hover:text-foreground">
           Privacy Policy
+        </Link>{' '}
+        ·{' '}
+        <Link to="/terms" className="underline hover:text-foreground">
+          Terms and Conditions
         </Link>
       </footer>
     </div>

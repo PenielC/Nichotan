@@ -28,6 +28,17 @@ public class CandidateProfile : Entity
 
     public string FullName => $"{FirstName} {LastName}";
 
+    /// <summary>When they accepted the Terms and Conditions and consented to us using their data. Empty if they never have, e.g. an account staff created.</summary>
+    public DateTime? AgreedAtUtc { get; private set; }
+
+    public string? AgreedVersion { get; private set; }
+
+    public void Agree(DateTime nowUtc)
+    {
+        AgreedAtUtc = nowUtc;
+        AgreedVersion = Agreement.CurrentVersion;
+    }
+
     public void Update(string firstName, string lastName, string? phone)
     {
         if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName))

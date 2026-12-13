@@ -32,7 +32,7 @@ public class PhoneTests(ApiFactory api)
     private static readonly int Year = DateTime.UtcNow.Year + 1;
 
     private async Task<HttpResponseMessage> RegisterAsync(string? phone) =>
-        await api.NewClient().PostAsJsonAsync("/api/auth/register", new { firstName = "Pho", lastName = "Ne", email = Flows.NewEmail("phone"), password = "Candidate-Pass-2026", phone });
+        await api.NewClient().PostAsJsonAsync("/api/auth/register", new { acceptTerms = true, acceptDataConsent = true, firstName = "Pho", lastName = "Ne", email = Flows.NewEmail("phone"), password = "Candidate-Pass-2026", phone });
 
     [Fact]
     public async Task Registering_with_a_local_number_is_refused_with_clear_advice_and_a_good_number_is_stored_tidily()
@@ -44,7 +44,7 @@ public class PhoneTests(ApiFactory api)
         (await RegisterAsync(null)).IsSuccessStatusCode.Should().BeTrue("the phone is optional");
 
         var email = Flows.NewEmail("phone");
-        var created = await api.NewClient().PostAsJsonAsync("/api/auth/register", new { firstName = "Pho", lastName = "Ne", email, password = "Candidate-Pass-2026", phone = "+263 77 123 4567" });
+        var created = await api.NewClient().PostAsJsonAsync("/api/auth/register", new { acceptTerms = true, acceptDataConsent = true, firstName = "Pho", lastName = "Ne", email, password = "Candidate-Pass-2026", phone = "+263 77 123 4567" });
         created.IsSuccessStatusCode.Should().BeTrue();
         var (client, _, _, _) = await Flows.RegisterCandidateAsync(api);
         var profile = await (await client.PutAsJsonAsync("/api/candidates/me", new { firstName = "A", lastName = "B", phone = "00263 71 612 4255" })).Read<ProfileDto>();
@@ -67,7 +67,7 @@ public class PhoneTests(ApiFactory api)
     [Fact]
     public async Task A_website_enquiry_phone_needs_a_country_code_but_email_only_is_still_fine()
     {
-        object Enquiry(string? phone) => new { name = "Phone Enquirer", email = "ask@example.test", phone, highestQualification = "Diploma", graduationYear = DateTime.UtcNow.Year - 1, openToGuidance = true, destinationInterest = "Both" };
+        object Enquiry(string? phone) => new { acceptTerms = true, acceptDataConsent = true, name = "Phone Enquirer", email = "ask@example.test", phone, highestQualification = "Diploma", graduationYear = DateTime.UtcNow.Year - 1, openToGuidance = true, destinationInterest = "Both" };
         var local = await api.NewClient().PostAsJsonAsync("/api/enquiries", Enquiry("0716124255"));
         local.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await local.Content.ReadAsStringAsync()).Should().Contain("country code");
@@ -87,7 +87,7 @@ public class PhoneTests(ApiFactory api)
             academic = new { highSchools = new[] { new { name = "H", provinceCountry = "Harare", started = "2016-01", completed = "2021-11", grade = "TwelveOrEquivalent" } }, postSecondary = Array.Empty<object>() },
         };
         var signature = "data:image/png;base64," + Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, .. new byte[300]]);
-        Task<HttpResponseMessage> Submit() => student.PostAsJsonAsync("/api/application-form/submit", new { signerName = "T C", signatureImage = signature, acceptDeclaration = true, declarationVersion = "1" });
+        Task<HttpResponseMessage> Submit() => student.PostAsJsonAsync("/api/application-form/submit", new { signerName = "T C", signatureImage = signature, acceptDeclaration = true, acceptDataConsent = true, declarationVersion = "2" });
 
         // A draft saves whatever has been typed so far.
         (await student.PutAsJsonAsync("/api/application-form", Form("0771234567"))).StatusCode.Should().Be(HttpStatusCode.OK);

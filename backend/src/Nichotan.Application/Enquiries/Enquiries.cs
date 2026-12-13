@@ -47,7 +47,9 @@ public record SubmitEnquiryCommand(
     string? PreferredProgramme,
     bool OpenToGuidance,
     DestinationInterest DestinationInterest,
-    string? Message) : ICommand;
+    string? Message,
+    bool AcceptTerms,
+    bool AcceptDataConsent) : ICommand;
 
 public class SubmitEnquiryValidator : AbstractValidator<SubmitEnquiryCommand>
 {
@@ -62,6 +64,8 @@ public class SubmitEnquiryValidator : AbstractValidator<SubmitEnquiryCommand>
         RuleFor(x => x.GraduationYear).InclusiveBetween(1950, DateTime.UtcNow.Year + 8).WithMessage("Enter the year you graduated, or expect to.");
         RuleFor(x => x.PreferredProgramme).MaximumLength(200);
         RuleFor(x => x.Message).MaximumLength(2000);
+        RuleFor(x => x.AcceptTerms).MustBeAcceptedTerms();
+        RuleFor(x => x.AcceptDataConsent).MustBeGivenConsent();
     }
 }
 
@@ -69,11 +73,12 @@ public class SubmitEnquiryValidator : AbstractValidator<SubmitEnquiryCommand>
 /// Open to anyone, so it only saves what was sent. The domain checks that we can reach them and know what they want.
 /// The team is then emailed (a failure to send never loses the enquiry), and the sender is not emailed back.
 /// </summary>
-public class SubmitEnquiryHandler(IAppDbContext db, IEmailSender email, IAppUrls urls, IOptions<EnquiryOptions> options, ILogger<SubmitEnquiryHandler> logger) : ICommandHandler<SubmitEnquiryCommand>
+public class SubmitEnquiryHandler(IAppDbContext db, IClock clock, IEmailSender email, IAppUrls urls, IOptions<EnquiryOptions> options, ILogger<SubmitEnquiryHandler> logger) : ICommandHandler<SubmitEnquiryCommand>
 {
     public async ValueTask<Unit> Handle(SubmitEnquiryCommand command, CancellationToken cancellationToken)
     {
         var enquiry = new Enquiry(command.Name, command.Email, PhoneNumbers.Normalise(command.Phone), command.HighestQualification, command.GraduationYear, command.PreferredProgramme, command.OpenToGuidance, command.DestinationInterest, command.Message);
+        enquiry.RecordAgreement(clock.UtcNow);
         db.Enquiries.Add(enquiry);
         await db.SaveChangesAsync(cancellationToken);
 
@@ -88,7 +93,7 @@ public class SubmitEnquiryHandler(IAppDbContext db, IEmailSender email, IAppUrls
 
 // ─────────────────────────── The website's "Send a Message" form ───────────────────────────
 
-public record SubmitWebsiteMessageCommand(string Name, string? Email, string? Phone, string Message) : ICommand;
+public record SubmitWebsiteMessageCommand(string Name, string? Email, string? Phone, string Message, bool AcceptTerms, bool AcceptDataConsent) : ICommand;
 
 public class SubmitWebsiteMessageValidator : AbstractValidator<SubmitWebsiteMessageCommand>
 {
@@ -98,6 +103,8 @@ public class SubmitWebsiteMessageValidator : AbstractValidator<SubmitWebsiteMess
         RuleFor(x => x.Email).MaximumLength(256).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email));
         RuleFor(x => x.Phone).MaximumLength(30).MustBeInternationalNumber();
         RuleFor(x => x.Message).NotEmpty().MaximumLength(2000);
+        RuleFor(x => x.AcceptTerms).MustBeAcceptedTerms();
+        RuleFor(x => x.AcceptDataConsent).MustBeGivenConsent();
     }
 }
 
@@ -105,11 +112,12 @@ public class SubmitWebsiteMessageValidator : AbstractValidator<SubmitWebsiteMess
 /// A message from the public website lands in the same list as every other enquiry, marked with where it came from,
 /// and the team is emailed. As with the landing-page form, a failure to send never loses the message.
 /// </summary>
-public class SubmitWebsiteMessageHandler(IAppDbContext db, IEmailSender email, IAppUrls urls, IOptions<EnquiryOptions> options, ILogger<SubmitWebsiteMessageHandler> logger) : ICommandHandler<SubmitWebsiteMessageCommand>
+public class SubmitWebsiteMessageHandler(IAppDbContext db, IClock clock, IEmailSender email, IAppUrls urls, IOptions<EnquiryOptions> options, ILogger<SubmitWebsiteMessageHandler> logger) : ICommandHandler<SubmitWebsiteMessageCommand>
 {
     public async ValueTask<Unit> Handle(SubmitWebsiteMessageCommand command, CancellationToken cancellationToken)
     {
         var enquiry = Enquiry.FromWebsiteMessage(command.Name, command.Email, PhoneNumbers.Normalise(command.Phone), command.Message);
+        enquiry.RecordAgreement(clock.UtcNow);
         db.Enquiries.Add(enquiry);
         await db.SaveChangesAsync(cancellationToken);
 

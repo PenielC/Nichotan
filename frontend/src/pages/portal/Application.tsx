@@ -143,6 +143,7 @@ function Wizard({ form }: { form: ApplicationFormResult }) {
   const [formError, setFormError] = useState<string | null>(null)
   const [signerName, setSignerName] = useState('')
   const [accepted, setAccepted] = useState(false)
+  const [consented, setConsented] = useState(false)
   const [signature, setSignature] = useState<string | null>(null)
   const [signError, setSignError] = useState<string | undefined>()
 
@@ -194,6 +195,7 @@ function Wizard({ form }: { form: ApplicationFormResult }) {
     if (!signature) return setSignError('Draw your signature in the box.')
     if (!signerName.trim()) return setFormError('Type your full name to sign.')
     if (!accepted) return setFormError('Tick the box to confirm the declaration.')
+    if (!consented) return setFormError('Tick the box to consent to us collecting and using your information.')
 
     setBusy('submit')
     try {
@@ -202,6 +204,7 @@ function Wizard({ form }: { form: ApplicationFormResult }) {
         signerName: signerName.trim(),
         signatureImage: signature,
         acceptDeclaration: true,
+        acceptDataConsent: true,
         declarationVersion: form.declarationVersion,
       })
       queryClient.setQueryData(applicationKey, result)
@@ -298,6 +301,19 @@ function Wizard({ form }: { form: ApplicationFormResult }) {
                   <Label htmlFor="accept" className="leading-snug font-normal">
                     I have read the declaration and agree to it. I understand that signing locks this form.
                   </Label>
+                </div>
+                <div className="grid gap-3 border-t pt-4">
+                  <h3 className="font-semibold text-ink">Consent to collect and use your information</h3>
+                  <p className="text-sm text-ink">{form.consentText}</p>
+                  <a href="/privacy" target="_blank" rel="noopener" className="w-fit text-sm font-medium text-primary hover:underline">
+                    Read the Privacy Policy
+                  </a>
+                  <div className="flex items-start gap-3">
+                    <Checkbox id="consent" checked={consented} onCheckedChange={(v) => setConsented(v === true)} className="mt-0.5" />
+                    <Label htmlFor="consent" className="leading-snug font-normal">
+                      I consent to Nicho Tan collecting and using my information as described above.
+                    </Label>
+                  </div>
                 </div>
                 <T
                   errors={{}}

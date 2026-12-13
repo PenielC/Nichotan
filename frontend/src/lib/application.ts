@@ -70,6 +70,7 @@ export interface ApplicationFormResult {
   reopenedAtUtc: string | null
   declarationVersion: string
   declarationText: string
+  consentText: string
   versions: FormVersionSummary[]
   /** Last saved by staff for the student, not by the student (BR-4.23). */
   draftSavedByStaff?: boolean

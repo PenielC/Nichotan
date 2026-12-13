@@ -8,9 +8,9 @@ using Nichotan.Domain.Applications;
 
 namespace Nichotan.Api.Controllers;
 
-public record SubmitApplicationRequest(string SignerName, string? SignatureImage, bool AcceptDeclaration, string DeclarationVersion);
+public record SubmitApplicationRequest(string SignerName, string? SignatureImage, bool AcceptDeclaration, string DeclarationVersion, bool AcceptDataConsent);
 public record ReopenFormRequest(string Reason);
-public record PaperFormRequest(ApplicationFormData Data, string SignerName, DateOnly SignedOn, Guid ScanDocumentId, bool SignatureConfirmed, string DeclarationVersion);
+public record PaperFormRequest(ApplicationFormData Data, string SignerName, DateOnly SignedOn, Guid ScanDocumentId, bool SignatureConfirmed, string DeclarationVersion, bool ConsentConfirmed);
 
 /// <summary>The signed-in candidate's own Nichotan application form. No endpoint here takes a candidate id.</summary>
 [ApiController]
@@ -29,7 +29,7 @@ public class MyApplicationFormController(ISender sender) : ControllerBase
     /// <summary>Signs and submits the saved draft; the form is locked afterwards.</summary>
     [HttpPost("submit")]
     public async Task<ApplicationFormResult> Submit(SubmitApplicationRequest request, CancellationToken cancellationToken) =>
-        await sender.Send(new SubmitMyApplicationCommand(request.SignerName, request.SignatureImage, request.AcceptDeclaration, request.DeclarationVersion), cancellationToken);
+        await sender.Send(new SubmitMyApplicationCommand(request.SignerName, request.SignatureImage, request.AcceptDeclaration, request.DeclarationVersion, request.AcceptDataConsent), cancellationToken);
 
     [HttpGet("versions/{versionNumber:int}")]
     public async Task<FormVersionResult> Version(int versionNumber, CancellationToken cancellationToken) =>
@@ -76,7 +76,7 @@ public class ApplicationFormsController(ISender sender) : ControllerBase
     /// <summary>Records a form the student signed on paper, with the scan as the signed original. The form is locked afterwards.</summary>
     [HttpPost("{candidateId:guid}/paper")]
     public async Task<ApplicationFormResult> Paper(Guid candidateId, PaperFormRequest request, CancellationToken cancellationToken) =>
-        await sender.Send(new SubmitPaperApplicationFormCommand(candidateId, request.Data, request.SignerName, request.SignedOn, request.ScanDocumentId, request.SignatureConfirmed, request.DeclarationVersion), cancellationToken);
+        await sender.Send(new SubmitPaperApplicationFormCommand(candidateId, request.Data, request.SignerName, request.SignedOn, request.ScanDocumentId, request.SignatureConfirmed, request.DeclarationVersion, request.ConsentConfirmed), cancellationToken);
 
     /// <summary>Staff save the form for the student without a signature (BR-4.23). It stays a draft the student can sign.</summary>
     [HttpPut("{candidateId:guid}/draft")]

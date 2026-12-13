@@ -102,6 +102,7 @@ function Entry({ candidateId, form }: { candidateId: string; form: ApplicationFo
   const [signerName, setSignerName] = useState('')
   const [signedOn, setSignedOn] = useState('')
   const [confirmed, setConfirmed] = useState(false)
+  const [consented, setConsented] = useState(false)
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -186,9 +187,9 @@ function Entry({ candidateId, form }: { candidateId: string; form: ApplicationFo
     }
     if (!file && !scanId) return setFormError('Upload the scan of the signed form.')
     if (tooBig) return setFormError('The scan is over 10 MB.')
-    if (!signerName.trim() || !signedOn || !confirmed) {
+    if (!signerName.trim() || !signedOn || !confirmed || !consented) {
       setStep('sign')
-      return setFormError('Fill in the signature details and confirm the form is signed.')
+      return setFormError('Fill in the signature details, and confirm the form is signed and the data consent is agreed.')
     }
     if (!paperType) return setFormError('The paper form document type is missing. Ask an administrator.')
 
@@ -202,6 +203,7 @@ function Entry({ candidateId, form }: { candidateId: string; form: ApplicationFo
         signedOn,
         scanDocumentId: scan,
         signatureConfirmed: true,
+        consentConfirmed: true,
         declarationVersion: form.declarationVersion,
       })
       void queryClient.invalidateQueries({ queryKey: ['application-forms', candidateId] })
@@ -327,6 +329,12 @@ function Entry({ candidateId, form }: { candidateId: string; form: ApplicationFo
                   <Checkbox id="confirm-signed" checked={confirmed} onCheckedChange={(v) => setConfirmed(v === true)} className="mt-0.5" />
                   <Label htmlFor="confirm-signed" className="leading-snug font-normal">
                     I’ve checked the scan: the student signed the declaration, and the answers above match the paper form. Recording it locks the form, as if they’d signed online.
+                  </Label>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Checkbox id="confirm-consent" checked={consented} onCheckedChange={(v) => setConsented(v === true)} className="mt-0.5" />
+                  <Label htmlFor="confirm-consent" className="leading-snug font-normal">
+                    The scan also shows the student ticked and signed the consent to collect and use their information. If their paper form doesn’t have it, have them sign the new consent page, or save a draft for them to sign online.
                   </Label>
                 </div>
               </section>

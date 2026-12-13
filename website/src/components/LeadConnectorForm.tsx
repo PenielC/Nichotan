@@ -1,9 +1,14 @@
+import Link from "next/link";
 import Script from "next/script";
 
 /** The university event registration forms are hosted by LeadConnector (GoHighLevel); the old pages embedded them exactly like this. */
 export default function LeadConnectorForm({ formId, name, height }: { formId: string; name: string; height: number }) {
   return (
     <>
+      <p className="mb-3 text-sm text-muted">
+        By registering you accept our <Link href="/terms-and-conditions/" target="_blank" className="font-medium underline">Terms and Conditions</Link> and
+        consent to us using your details as described in our <Link href="/privacy-policy/" target="_blank" className="font-medium underline">Privacy Policy</Link>.
+      </p>
       <iframe
         src={`https://api.leadconnectorhq.com/widget/form/${formId}`}
         title={name}

@@ -32,7 +32,7 @@ public class ApplicationFormTests(ApiFactory api)
         },
     };
 
-    private static object Sign(string? image = null) => new { signerName = "Tanaka Moyo", signatureImage = image ?? Signature, acceptDeclaration = true, declarationVersion = "1" };
+    private static object Sign(string? image = null) => new { signerName = "Tanaka Moyo", signatureImage = image ?? Signature, acceptDeclaration = true, acceptDataConsent = true, declarationVersion = "2" };
 
     [Fact]
     public async Task A_new_candidates_form_starts_as_an_unsaved_draft_prefilled_from_their_account()
@@ -64,6 +64,20 @@ public class ApplicationFormTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task The_form_cannot_be_signed_without_consent_to_collect_the_data()
+    {
+        var (client, _, _, _) = await Flows.RegisterCandidateAsync(api);
+        await client.PutAsJsonAsync("/api/application-form", Data());
+
+        var refused = await client.PostAsJsonAsync("/api/application-form/submit",
+            new { signerName = "Tanaka Moyo", signatureImage = Signature, acceptDeclaration = true, acceptDataConsent = false, declarationVersion = "2" });
+
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("consent");
+        (await (await client.GetAsync("/api/application-form")).Read<JsonElement>()).GetProperty("status").GetString().Should().Be("Draft");
+    }
+
+    [Fact]
     public async Task Submitting_signs_and_locks_the_form_and_keeps_the_version()
     {
         var (client, _, _, _) = await Flows.RegisterCandidateAsync(api);
@@ -81,6 +95,7 @@ public class ApplicationFormTests(ApiFactory api)
         version.GetProperty("signature").GetProperty("signerName").GetString().Should().Be("Tanaka Moyo");
         version.GetProperty("signature").GetProperty("imageDataUrl").GetString().Should().StartWith("data:image/png;base64,");
         version.GetProperty("contentHash").GetString().Should().HaveLength(64);
+        version.GetProperty("signature").GetProperty("declarationText").GetString().Should().Contain("true and complete").And.Contain("I consent to Nicho Tan Consulting collecting");
 
         (await client.PutAsJsonAsync("/api/application-form", Data())).StatusCode.Should().Be(HttpStatusCode.BadRequest, "a submitted form is locked");
         (await client.PostAsJsonAsync("/api/application-form/submit", Sign())).StatusCode.Should().Be(HttpStatusCode.BadRequest, "and can't be submitted twice");

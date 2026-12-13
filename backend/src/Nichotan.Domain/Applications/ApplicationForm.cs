@@ -144,9 +144,20 @@ public static class FormJson
 /// <summary>The declaration candidates sign. Changing the wording means a new version number, so old signatures keep the text they agreed to.</summary>
 public static class Declaration
 {
-    public const string CurrentVersion = "1";
+    /// <summary>Version 2 added the consent to collect and use personal information.</summary>
+    public const string CurrentVersion = "2";
 
     public const string Text = "By signing this Application, I understand and I certify that all statements on this application are true and complete.";
+
+    /// <summary>Agreed to with its own tick box, separately from the declaration. Keep the wording in step with the printed form and the privacy policy.</summary>
+    public const string ConsentText =
+        "I consent to Nicho Tan Consulting collecting, storing and using the personal information and documents I provide, including my next of kin's details, to process my admission and visa applications. " +
+        "I consent to them being shared, including outside Zimbabwe, with the institutions I apply to, immigration and visa authorities and visa centres, and the service providers that run Nicho Tan's systems. " +
+        "I understand that I can ask to see, correct or delete my information, or withdraw this consent, by emailing enquiries@nichotan.com, and that withdrawing it may stop my application. " +
+        "If I am under 18, my parent or guardian has also agreed. The full Privacy Policy is at https://app.nichotan.com/privacy.";
+
+    /// <summary>Everything a signature covers: this is what is stored with it, hashed and printed.</summary>
+    public const string SignedText = Text + "\n\nConsent to collect and use personal information: " + ConsentText;
 }
 
 // ─────────────────────────── The form and its history ───────────────────────────

@@ -11,7 +11,7 @@ public class EnquiryViewedTests(ApiFactory api)
     private async Task<(Guid Id, string Name)> NewEnquiryAsync(HttpClient staff)
     {
         var name = "Viewed Test " + Guid.NewGuid().ToString("N")[..8];
-        await api.NewClient().PostAsJsonAsync("/api/enquiries", new { name, email = "v@example.test", highestQualification = "Diploma", graduationYear = 2022, preferredProgramme = "Nursing", openToGuidance = false, destinationInterest = "Both" });
+        await api.NewClient().PostAsJsonAsync("/api/enquiries", new { acceptTerms = true, acceptDataConsent = true, name, email = "v@example.test", highestQualification = "Diploma", graduationYear = 2022, preferredProgramme = "Nursing", openToGuidance = false, destinationInterest = "Both" });
         var item = (await (await staff.GetAsync($"/api/enquiries?search={name}")).Read<JsonElement>()).GetProperty("items")[0];
         return (item.GetProperty("id").GetGuid(), name);
     }
@@ -21,7 +21,7 @@ public class EnquiryViewedTests(ApiFactory api)
     {
         var name = "Notify Test " + Guid.NewGuid().ToString("N")[..8];
         var sender = $"sender.{Guid.NewGuid():N}@example.test";
-        await api.NewClient().PostAsJsonAsync("/api/enquiries", new { name, email = sender, phone = "+263 71 000 0000", highestQualification = "Diploma", graduationYear = 2022, preferredProgramme = "Secret Programme", openToGuidance = false, destinationInterest = "Both", message = "private message" });
+        await api.NewClient().PostAsJsonAsync("/api/enquiries", new { acceptTerms = true, acceptDataConsent = true, name, email = sender, phone = "+263 71 000 0000", highestQualification = "Diploma", graduationYear = 2022, preferredProgramme = "Secret Programme", openToGuidance = false, destinationInterest = "Both", message = "private message" });
 
         var mail = api.Emails.Sent.Single(m => m.To == "enquiries@nichotan.com" && m.TextBody.Contains(name));
         mail.Subject.Should().Be("New enquiry on the Nichotan website");
@@ -31,11 +31,11 @@ public class EnquiryViewedTests(ApiFactory api)
 
         // A bot caught by the trap field doesn't wake the team.
         var botName = "Notify Bot " + Guid.NewGuid().ToString("N")[..8];
-        await api.NewClient().PostAsJsonAsync("/api/enquiries", new { name = botName, email = sender, highestQualification = "Diploma", graduationYear = 2022, preferredProgramme = "x", openToGuidance = false, destinationInterest = "Both", website = "http://spam.example" });
+        await api.NewClient().PostAsJsonAsync("/api/enquiries", new { acceptTerms = true, acceptDataConsent = true, name = botName, email = sender, highestQualification = "Diploma", graduationYear = 2022, preferredProgramme = "x", openToGuidance = false, destinationInterest = "Both", website = "http://spam.example" });
         api.Emails.Sent.Should().NotContain(m => m.TextBody.Contains(botName));
 
         // Someone typing line breaks into their name can't add lines to the email.
-        await api.NewClient().PostAsJsonAsync("/api/enquiries", new { name = "Line\r\nBreak Name", email = sender, highestQualification = "Diploma", graduationYear = 2022, preferredProgramme = "x", openToGuidance = false, destinationInterest = "Both" });
+        await api.NewClient().PostAsJsonAsync("/api/enquiries", new { acceptTerms = true, acceptDataConsent = true, name = "Line\r\nBreak Name", email = sender, highestQualification = "Diploma", graduationYear = 2022, preferredProgramme = "x", openToGuidance = false, destinationInterest = "Both" });
         api.Emails.Sent.Last(m => m.To == "enquiries@nichotan.com").TextBody.Should().Contain("LineBreak Name has sent an enquiry");
     }
 

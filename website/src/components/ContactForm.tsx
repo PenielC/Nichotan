@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { site } from "@/content/site";
 
@@ -42,6 +43,8 @@ export default function ContactForm({ fields, button = "Submit" }: { fields: str
           phone: phoneValue || null,
           message: value("message"),
           website: value("website"), // hidden trap field: real people leave it empty
+          acceptTerms: f.get("acceptTerms") === "on",
+          acceptDataConsent: f.get("acceptDataConsent") === "on",
         }),
       });
       if (res.ok) {
@@ -95,6 +98,14 @@ export default function ContactForm({ fields, button = "Submit" }: { fields: str
       <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>
+      <label className="flex items-start gap-3 text-sm">
+        <input name="acceptTerms" type="checkbox" required className="mt-0.5 size-4 shrink-0" />
+        <span>I accept the <Link href="/terms-and-conditions/" target="_blank" className="font-medium underline">Terms and Conditions</Link>.</span>
+      </label>
+      <label className="flex items-start gap-3 text-sm">
+        <input name="acceptDataConsent" type="checkbox" required className="mt-0.5 size-4 shrink-0" />
+        <span>I consent to Nicho Tan collecting and using my information as described in the <Link href="/privacy-policy/" target="_blank" className="font-medium underline">Privacy Policy</Link>. If I am under 18, my parent or guardian agrees too.</span>
+      </label>
       <button type="submit" disabled={sending} className="rounded-md bg-forest px-6 py-3 font-semibold text-on-forest hover:brightness-110 disabled:opacity-60">
         {sending ? "Sending…" : button}
       </button>
