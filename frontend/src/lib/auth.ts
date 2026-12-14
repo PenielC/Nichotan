@@ -24,14 +24,17 @@ export const roleLabels: Record<Role, string> = {
   Candidate: 'Student',
 }
 
-// Staff are administrators and counsellors, and both do all of this work. The separate names say which kind of work a screen is for.
+// Staff are administrators and counsellors, and both do most of this work. The separate names say which kind of work a screen is for.
 export const staffRoles: Role[] = ['Administrator', 'AdmissionsCounsellor']
 
 /** Roles that work on individual student records (the server enforces the same list). */
 export const caseWorkerRoles: Role[] = staffRoles
 
-/** Roles that manage the directory and admission applications. */
+/** Roles that manage admission applications and read the directory. */
 export const admissionsRoles: Role[] = staffRoles
+
+/** Roles that add, edit, archive and restore institutions (partners) and programmes (the server enforces the same list). */
+export const directoryEditorRoles: Role[] = ['Administrator']
 
 /** Roles that may read reports: counts only (the server enforces the same list). */
 export const reportRoles: Role[] = staffRoles

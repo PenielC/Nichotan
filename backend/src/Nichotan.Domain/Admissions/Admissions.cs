@@ -5,19 +5,51 @@ namespace Nichotan.Domain.Admissions;
 
 // ─────────────────────────── The directory ───────────────────────────
 
-/// <summary>A university or college. Archived, never deleted, so existing applications keep their reference.</summary>
+/// <summary>
+/// Where a directory institution is. Wider than <see cref="DestinationCountry"/>: Nichotan lists partners in more countries than
+/// the system handles applications for. Canada and Germany share their names with <see cref="DestinationCountry"/>, so stored
+/// values stay the same. Stored as text, so a value must not be renamed.
+/// </summary>
+public enum InstitutionCountry { Canada, Germany, Malaysia, UnitedKingdom, UnitedStates }
+
+public static class InstitutionCountries
+{
+    /// <summary>The destination an application to an institution in this country has, or null where applications aren't handled yet.</summary>
+    public static DestinationCountry? AsDestination(this InstitutionCountry country) => country switch
+    {
+        InstitutionCountry.Canada => DestinationCountry.Canada,
+        InstitutionCountry.Germany => DestinationCountry.Germany,
+        _ => null,
+    };
+
+    public static InstitutionCountry AsInstitutionCountry(this DestinationCountry country) => country switch
+    {
+        DestinationCountry.Canada => InstitutionCountry.Canada,
+        DestinationCountry.Germany => InstitutionCountry.Germany,
+        _ => throw new ArgumentOutOfRangeException(nameof(country), country, null),
+    };
+}
+
+/// <summary>A university, college or school. Archived, never deleted, so existing applications keep their reference.</summary>
 public class Institution : Entity
 {
     private Institution() { }
 
-    public Institution(string name, DestinationCountry country, string? website, string? notes)
+    public Institution(string name, InstitutionCountry country, string? website, string? notes)
     {
         Country = country;
         Update(name, website, notes);
     }
 
     public string Name { get; private set; } = string.Empty;
-    public DestinationCountry Country { get; private set; }
+    public InstitutionCountry Country { get; private set; }
+
+    /// <summary>Whether applications can be made to it: only in the countries the system handles (Canada and Germany).</summary>
+    public bool TakesApplications => Country.AsDestination() is not null;
+
+    /// <summary>The application's destination. Throws for a partner listed in a country the system doesn't handle applications for yet.</summary>
+    public DestinationCountry ApplicationCountry() =>
+        Country.AsDestination() ?? throw new DomainException("Applications to institutions in this country can't be made in the system yet. Only Canada and Germany are supported.");
     public string? Website { get; private set; }
     public string? Notes { get; private set; }
     public bool IsArchived { get; private set; }
@@ -162,10 +194,10 @@ public class AdmissionApplication : Entity
         if (institution.IsArchived || programme.IsArchived) throw new DomainException("This programme is archived and can't take new applications.");
         if (programme.InstitutionId != institution.Id) throw new DomainException("The programme doesn't belong to that institution.");
         if (!programme.Offers(term, year)) throw new DomainException("This programme doesn't list that intake.");
+        Country = institution.ApplicationCountry();
         CandidateId = candidateId;
         InstitutionId = institution.Id;
         ProgrammeId = programme.Id;
-        Country = institution.Country;
         Level = programme.Level;
         IntakeTerm = term;
         IntakeYear = year;
@@ -194,9 +226,10 @@ public class AdmissionApplication : Entity
         if (institution.IsArchived || programme.IsArchived) throw new DomainException("This programme is archived and can't take new applications.");
         if (programme.InstitutionId != institution.Id) throw new DomainException("The programme doesn't belong to that institution.");
         if (!programme.Offers(term, year)) throw new DomainException("This programme doesn't list that intake.");
+        var country = institution.ApplicationCountry();
         InstitutionId = institution.Id;
         ProgrammeId = programme.Id;
-        Country = institution.Country;
+        Country = country;
         Level = programme.Level;
         IntakeTerm = term;
         IntakeYear = year;

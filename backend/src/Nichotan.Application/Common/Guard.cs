@@ -19,11 +19,15 @@ public static class Guard
         return id;
     }
 
-    // There are only administrators and counsellors on the staff side, and both do all of this. The separate names stay so each
+    // There are only administrators and counsellors on the staff side, and both do most of this (changing the directory is for
+    // administrators only). The separate names stay so each
     // endpoint says which kind of work it is, and so a later split (say, read-only report viewers) is a one-line change.
 
-    /// <summary>Staff who manage the institution directory and admission applications.</summary>
+    /// <summary>Staff who manage admission applications and read the institution directory.</summary>
     public static readonly string[] AdmissionsStaff = [Roles.Administrator, Roles.AdmissionsCounsellor];
+
+    /// <summary>Who may add, edit, archive and restore institutions (partners) and programmes: administrators only (BR-5.3).</summary>
+    public static readonly string[] DirectoryEditors = [Roles.Administrator];
 
     /// <summary>Staff who open and progress visa cases.</summary>
     public static readonly string[] VisaStaff = [Roles.Administrator, Roles.AdmissionsCounsellor];

@@ -17,9 +17,10 @@ namespace Nichotan.Application.Admissions;
 
 public record IntakeDto(StartTerm Term, int Year);
 
-public record InstitutionResult(Guid Id, string Name, DestinationCountry Country, string? Website, string? Notes, bool IsArchived, int ProgrammeCount);
+/// <summary>A directory institution. <c>TakesApplications</c> is false for partners in countries the system doesn't handle applications for yet.</summary>
+public record InstitutionResult(Guid Id, string Name, InstitutionCountry Country, string? Website, string? Notes, bool IsArchived, int ProgrammeCount, bool TakesApplications);
 
-public record ProgrammeResult(Guid Id, Guid InstitutionId, string InstitutionName, DestinationCountry Country, string Name, ApplicantLevel Level, bool IsArchived, IReadOnlyList<IntakeDto> Intakes);
+public record ProgrammeResult(Guid Id, Guid InstitutionId, string InstitutionName, InstitutionCountry Country, string Name, ApplicantLevel Level, bool IsArchived, IReadOnlyList<IntakeDto> Intakes);
 
 public record AdmissionSummary(
     Guid Id,
@@ -153,7 +154,7 @@ public static class UrlRule
 
 // ─────────────────────────── Institutions ───────────────────────────
 
-public record ListInstitutionsQuery(DestinationCountry? Country, string? Search, bool IncludeArchived) : IQuery<IReadOnlyList<InstitutionResult>>;
+public record ListInstitutionsQuery(InstitutionCountry? Country, string? Search, bool IncludeArchived) : IQuery<IReadOnlyList<InstitutionResult>>;
 
 public class ListInstitutionsHandler(IAppDbContext db, ICurrentUser current) : IQueryHandler<ListInstitutionsQuery, IReadOnlyList<InstitutionResult>>
 {
@@ -170,18 +171,21 @@ public class ListInstitutionsHandler(IAppDbContext db, ICurrentUser current) : I
         }
 
         return await institutions.OrderBy(i => i.Country).ThenBy(i => i.Name)
-            .Select(i => new InstitutionResult(i.Id, i.Name, i.Country, i.Website, i.Notes, i.IsArchived, db.Programmes.Count(p => p.InstitutionId == i.Id && !p.IsArchived)))
+            .Select(i => new InstitutionResult(i.Id, i.Name, i.Country, i.Website, i.Notes, i.IsArchived, db.Programmes.Count(p => p.InstitutionId == i.Id && !p.IsArchived),
+                // Institution.TakesApplications, spelled out so the database can run it.
+                i.Country == InstitutionCountry.Canada || i.Country == InstitutionCountry.Germany))
             .ToListAsync(cancellationToken);
     }
 }
 
-public record SaveInstitutionCommand(Guid? Id, string Name, DestinationCountry Country, string? Website, string? Notes) : ICommand<InstitutionResult>;
+public record SaveInstitutionCommand(Guid? Id, string Name, InstitutionCountry Country, string? Website, string? Notes) : ICommand<InstitutionResult>;
 
 public class SaveInstitutionValidator : AbstractValidator<SaveInstitutionCommand>
 {
     public SaveInstitutionValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.Country).IsInEnum();
         RuleFor(x => x.Website).OptionalWebAddress();
         RuleFor(x => x.Notes).MaximumLength(2000);
     }
@@ -191,7 +195,7 @@ public class SaveInstitutionHandler(IAppDbContext db, ICurrentUser current, IAud
 {
     public async ValueTask<InstitutionResult> Handle(SaveInstitutionCommand command, CancellationToken cancellationToken)
     {
-        current.RequireAny(Guard.AdmissionsStaff);
+        current.RequireAny(Guard.DirectoryEditors);
         var name = command.Name.Trim();
         Institution institution;
         if (command.Id is { } id)
@@ -216,8 +220,14 @@ public class SaveInstitutionHandler(IAppDbContext db, ICurrentUser current, IAud
 
         await db.SaveChangesAsync(cancellationToken);
         var count = await db.Programmes.CountAsync(p => p.InstitutionId == institution.Id && !p.IsArchived, cancellationToken);
-        return new InstitutionResult(institution.Id, institution.Name, institution.Country, institution.Website, institution.Notes, institution.IsArchived, count);
+        return InstitutionResults.Of(institution, count);
     }
+}
+
+internal static class InstitutionResults
+{
+    public static InstitutionResult Of(Institution i, int programmeCount) =>
+        new(i.Id, i.Name, i.Country, i.Website, i.Notes, i.IsArchived, programmeCount, i.TakesApplications);
 }
 
 public record SetInstitutionArchivedCommand(Guid Id, bool Archived) : ICommand<InstitutionResult>;
@@ -226,13 +236,13 @@ public class SetInstitutionArchivedHandler(IAppDbContext db, ICurrentUser curren
 {
     public async ValueTask<InstitutionResult> Handle(SetInstitutionArchivedCommand command, CancellationToken cancellationToken)
     {
-        current.RequireAny(Guard.AdmissionsStaff);
+        current.RequireAny(Guard.DirectoryEditors);
         var institution = await db.Institutions.FirstOrDefaultAsync(i => i.Id == command.Id, cancellationToken) ?? throw new NotFoundException("Institution not found.");
         institution.SetArchived(command.Archived);
         audit.Add(AuditAction.DirectoryChanged, entityType: nameof(Institution), entityId: institution.Id.ToString(), details: new { change = command.Archived ? "archived" : "restored" });
         await db.SaveChangesAsync(cancellationToken);
         var count = await db.Programmes.CountAsync(p => p.InstitutionId == institution.Id && !p.IsArchived, cancellationToken);
-        return new InstitutionResult(institution.Id, institution.Name, institution.Country, institution.Website, institution.Notes, institution.IsArchived, count);
+        return InstitutionResults.Of(institution, count);
     }
 }
 
@@ -250,7 +260,11 @@ public class ListProgrammesHandler(IAppDbContext db, ICurrentUser current) : IQu
                    select new { Programme = p, Institution = i };
         if (query.InstitutionId is { } institutionId) rows = rows.Where(r => r.Programme.InstitutionId == institutionId);
         if (query.Level is { } level) rows = rows.Where(r => r.Programme.Level == level);
-        if (query.Country is { } country) rows = rows.Where(r => r.Institution.Country == country);
+        if (query.Country is { } destination)
+        {
+            var country = destination.AsInstitutionCountry();
+            rows = rows.Where(r => r.Institution.Country == country);
+        }
         if (!query.IncludeArchived) rows = rows.Where(r => !r.Programme.IsArchived && !r.Institution.IsArchived);
 
         var list = await rows.OrderBy(r => r.Institution.Name).ThenBy(r => r.Programme.Name).ToListAsync(cancellationToken);
@@ -277,7 +291,7 @@ public class SaveProgrammeHandler(IAppDbContext db, ICurrentUser current, IAudit
 {
     public async ValueTask<ProgrammeResult> Handle(SaveProgrammeCommand command, CancellationToken cancellationToken)
     {
-        current.RequireAny(Guard.AdmissionsStaff);
+        current.RequireAny(Guard.DirectoryEditors);
         var institution = await db.Institutions.AsNoTracking().FirstOrDefaultAsync(i => i.Id == command.InstitutionId, cancellationToken) ?? throw new NotFoundException("Institution not found.");
         var name = command.Name.Trim().ToLower();
         var intakes = command.Intakes.Select(i => new ProgrammeIntake(i.Term, i.Year)).ToList();
@@ -314,7 +328,7 @@ public class SetProgrammeArchivedHandler(IAppDbContext db, ICurrentUser current,
 {
     public async ValueTask<ProgrammeResult> Handle(SetProgrammeArchivedCommand command, CancellationToken cancellationToken)
     {
-        current.RequireAny(Guard.AdmissionsStaff);
+        current.RequireAny(Guard.DirectoryEditors);
         var programme = await db.Programmes.FirstOrDefaultAsync(p => p.Id == command.Id, cancellationToken) ?? throw new NotFoundException("Programme not found.");
         var institution = await db.Institutions.AsNoTracking().FirstAsync(i => i.Id == programme.InstitutionId, cancellationToken);
         programme.SetArchived(command.Archived);

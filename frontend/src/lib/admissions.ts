@@ -19,21 +19,39 @@ export interface Intake {
   year: number
 }
 
+/**
+ * Where a directory institution (partner) is. Wider than DestinationCountry: Nichotan lists partners in more countries than the
+ * system handles applications for (the server enforces this).
+ */
+export type InstitutionCountry = DestinationCountry | 'Malaysia' | 'UnitedKingdom' | 'UnitedStates'
+
+export const institutionCountries: InstitutionCountry[] = ['Canada', 'Germany', 'Malaysia', 'UnitedKingdom', 'UnitedStates']
+
+export const institutionCountryLabel: Record<InstitutionCountry, string> = {
+  Canada: 'Canada',
+  Germany: 'Germany',
+  Malaysia: 'Malaysia',
+  UnitedKingdom: 'United Kingdom',
+  UnitedStates: 'United States',
+}
+
 export interface Institution {
   id: string
   name: string
-  country: DestinationCountry
+  country: InstitutionCountry
   website: string | null
   notes: string | null
   isArchived: boolean
   programmeCount: number
+  /** False for partners in countries the system doesn't handle applications for yet (only Canada and Germany do). */
+  takesApplications: boolean
 }
 
 export interface Programme {
   id: string
   institutionId: string
   institutionName: string
-  country: DestinationCountry
+  country: InstitutionCountry
   name: string
   level: ApplicantLevel
   isArchived: boolean

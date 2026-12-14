@@ -29,7 +29,7 @@ const nav: NavItem[] = [
   { to: '/staff/admissions', label: 'Admissions', icon: GraduationCap, roles: caseWorkerRoles },
   { to: '/staff/visa', label: 'Visa cases', icon: Stamp, roles: caseWorkerRoles },
   { to: '/staff/reports', label: 'Reports', icon: BarChart3, roles: reportRoles },
-  { to: '/staff/directory', label: 'Institutions', icon: Building2, roles: caseWorkerRoles },
+  { to: '/staff/directory', label: 'Partners', icon: Building2, roles: caseWorkerRoles },
   { to: '/staff/documents', label: 'Documents', icon: FolderCheck, roles: caseWorkerRoles },
   { to: '/staff/checklists', label: 'Checklists', icon: ListChecks, roles: ['Administrator'] },
   { to: '/staff/team', label: 'Staff accounts', icon: UserCog, roles: ['Administrator'] },

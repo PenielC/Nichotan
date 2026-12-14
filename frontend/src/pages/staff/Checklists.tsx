@@ -230,7 +230,7 @@ function TypeDialog({ target, onClose, onSaved }: { target: DocumentTypeDto | 'n
 
 function LineDialog({ target, types, onClose, onSaved }: { target: Requirement | 'new'; types: DocumentTypeDto[]; onClose: () => void; onSaved: () => void }) {
   const existing = target === 'new' ? null : target
-  const institutions = useQuery({ queryKey: ['institutions', '', '', false], queryFn: () => get<Institution[]>('/api/institutions') })
+  const institutions = useQuery({ queryKey: ['institutions', '', '', false], queryFn: () => get<Institution[]>('/api/institutions'), select: (list) => list.filter((i) => i.takesApplications) })
   const [typeId, setTypeId] = useState(existing?.documentTypeId ?? '')
   const [country, setCountry] = useState<DestinationCountry | ''>(existing?.country ?? '')
   const [level, setLevel] = useState<ApplicantLevel | ''>(existing?.level ?? '')

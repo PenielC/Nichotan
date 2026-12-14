@@ -14,17 +14,20 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ApiError, get, post, put, query } from '@/lib/api'
-import { applicantLevelLabel, destinations, startTerms, type ApplicantLevel, type DestinationCountry, type StartTerm } from '@/lib/application'
-import { admissionsRoles, hasAnyRole, useAuth } from '@/lib/auth'
-import { intakeText, type Institution, type Intake, type Programme, type Suggestion } from '@/lib/admissions'
+import { applicantLevelLabel, startTerms, type ApplicantLevel, type StartTerm } from '@/lib/application'
+import { directoryEditorRoles, hasAnyRole, useAuth } from '@/lib/auth'
+import { institutionCountries, institutionCountryLabel, intakeText, type Institution, type InstitutionCountry, type Intake, type Programme, type Suggestion } from '@/lib/admissions'
 import { formatDate } from '@/lib/format'
 
 const levels: ApplicantLevel[] = ['HighSchool', 'Undergraduate', 'Postgraduate']
 const message = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
 
+const countryOptions = institutionCountries.map((c) => ({ value: c, label: institutionCountryLabel[c] }))
+
+/** Only administrators change the directory; counsellors view it. The server enforces the same rule. */
 function useCanManage() {
   const { state } = useAuth()
-  return state.status === 'signedIn' && hasAnyRole(state.session, admissionsRoles)
+  return state.status === 'signedIn' && hasAnyRole(state.session, directoryEditorRoles)
 }
 
 export function Directory() {
@@ -53,8 +56,12 @@ export function Directory() {
   return (
     <>
       <PageHeader
-        title="Institutions and programmes"
-        description="The universities and colleges Nichotan applies to for candidates. Archived entries stay on existing applications."
+        title="Partners and institutions"
+        description={
+          canManage
+            ? 'The universities, colleges and schools Nichotan works with, and their programmes. Archived entries stay on existing applications.'
+            : 'The universities, colleges and schools Nichotan works with, and their programmes. Only administrators can change this list.'
+        }
         actions={
           canManage && (
             <Button onClick={() => setEditing('new')}>
@@ -71,7 +78,7 @@ export function Directory() {
               <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name" className="h-10 pl-9" maxLength={100} />
             </label>
-            <SelectField label="Country" className="w-40" placeholder="All countries" options={destinations.map((c) => ({ value: c, label: c }))} value={country} onChange={(e) => setCountry(e.target.value)} />
+            <SelectField label="Country" className="w-44" placeholder="All countries" options={countryOptions} value={country} onChange={(e) => setCountry(e.target.value)} />
             <div className="flex items-center gap-2 pb-2.5">
               <Checkbox id="archived" checked={showArchived} onCheckedChange={(v) => setShowArchived(v === true)} />
               <Label htmlFor="archived" className="font-normal">
@@ -105,6 +112,11 @@ export function Directory() {
                       <div className="flex flex-wrap items-center gap-2 font-medium text-ink">
                         {i.name}
                         {i.isArchived && <Badge variant="outline">Archived</Badge>}
+                        {!i.takesApplications && (
+                          <Badge variant="secondary" title="Applications to this country can't be made in the system yet. Only Canada and Germany are supported.">
+                            Listed only
+                          </Badge>
+                        )}
                         {i.website && (
                           <a href={i.website} target="_blank" rel="noreferrer noopener" aria-label={`${i.name} website`} className="text-muted-foreground hover:text-foreground">
                             <ExternalLink className="size-3.5" />
@@ -113,7 +125,7 @@ export function Directory() {
                       </div>
                       {i.notes && <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{i.notes}</p>}
                     </TableCell>
-                    <TableCell>{i.country}</TableCell>
+                    <TableCell>{institutionCountryLabel[i.country]}</TableCell>
                     <TableCell className="text-right">{i.programmeCount}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
                       <Button variant="outline" size="sm" onClick={() => setProgrammesOf(i)}>
@@ -156,7 +168,7 @@ function InstitutionDialog({ target, onClose, onSaved }: { target: Institution |
 
 function InstitutionForm({ existing, onClose, onSaved }: { existing: Institution | null; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState(existing?.name ?? '')
-  const [country, setCountry] = useState<DestinationCountry | ''>(existing?.country ?? '')
+  const [country, setCountry] = useState<InstitutionCountry | ''>(existing?.country ?? '')
   const [website, setWebsite] = useState(existing?.website ?? '')
   const [notes, setNotes] = useState(existing?.notes ?? '')
   const save = useMutation({
@@ -175,11 +187,11 @@ function InstitutionForm({ existing, onClose, onSaved }: { existing: Institution
     <>
       <DialogHeader>
         <DialogTitle>{existing ? 'Edit institution' : 'Add institution'}</DialogTitle>
-        <DialogDescription>A university or college candidates can apply to.</DialogDescription>
+        <DialogDescription>A university, college or school Nichotan works with. Applications can only be made to ones in Canada and Germany for now.</DialogDescription>
       </DialogHeader>
       <div className="grid gap-4">
         <Field label="Name" required value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
-        <SelectField label="Country" required options={destinations.map((c) => ({ value: c, label: c }))} value={country} onChange={(e) => setCountry(e.target.value as DestinationCountry)} />
+        <SelectField label="Country" required options={countryOptions} value={country} onChange={(e) => setCountry(e.target.value as InstitutionCountry)} />
         <Field label="Website" type="url" placeholder="https://" value={website} onChange={(e) => setWebsite(e.target.value)} maxLength={500} />
         <div className="grid gap-1.5">
           <Label htmlFor="inst-notes">Notes</Label>
@@ -233,7 +245,7 @@ function ProgrammesPanel({ institution, canManage, onChanged }: { institution: I
       <DialogHeader>
         <DialogTitle>{institution.name}</DialogTitle>
         <DialogDescription>
-          {institution.country} · programmes and the intakes they start in.
+          {institutionCountryLabel[institution.country]} · programmes and the intakes they start in.
         </DialogDescription>
       </DialogHeader>
       {programmes.isError ? (

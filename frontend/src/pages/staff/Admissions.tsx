@@ -574,7 +574,8 @@ function AddApplicationDialog({ candidateId, onClose }: { candidateId: string; o
   const [institutionId, setInstitutionId] = useState('')
   const [programmeId, setProgrammeId] = useState('')
   const [intake, setIntake] = useState('')
-  const institutions = useQuery({ queryKey: ['institutions', '', '', false], queryFn: () => get<Institution[]>('/api/institutions') })
+  // Only institutions in countries the system handles applications for (partners elsewhere are listed but can't be applied to yet).
+  const institutions = useQuery({ queryKey: ['institutions', '', '', false], queryFn: () => get<Institution[]>('/api/institutions'), select: (list) => list.filter((i) => i.takesApplications) })
   const programmes = useQuery({
     queryKey: ['programmes', 'active', institutionId],
     queryFn: () => get<Programme[]>(`/api/programmes${query({ institutionId })}`),

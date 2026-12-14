@@ -36,7 +36,8 @@ public class GetStudentDirectoryHandler(IAppDbContext db, ICurrentUser current, 
         var institutions = await db.Institutions.AsNoTracking().Where(i => !i.IsArchived).OrderBy(i => i.Country).ThenBy(i => i.Name).ToListAsync(cancellationToken);
         var programmes = await db.Programmes.AsNoTracking().Where(p => !p.IsArchived).OrderBy(p => p.Name).ToListAsync(cancellationToken);
         return institutions
-            .Select(i => new DirectoryInstitution(i.Id, i.Name, i.Country, i.Website, programmes
+            .Where(i => i.TakesApplications)
+            .Select(i => new DirectoryInstitution(i.Id, i.Name, i.ApplicationCountry(), i.Website, programmes
                 .Where(p => p.InstitutionId == i.Id)
                 .Select(p => new DirectoryProgramme(p.Id, p.Name, p.Level, p.Intakes.Where(x => x.Year >= year).Select(x => new IntakeDto(x.Term, x.Year)).ToList()))
                 .Where(p => p.Intakes.Count > 0)

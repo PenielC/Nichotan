@@ -20,7 +20,7 @@ public static class Policies
     /// <summary>Staff who work on individual cases (not report viewers).</summary>
     public const string CaseWorker = "CaseWorker";
 
-    /// <summary>Administrators and admissions counsellors: the directory and admission applications.</summary>
+    /// <summary>Administrators and admissions counsellors: admission applications. (Changing the directory needs <see cref="Administrator"/>.)</summary>
     public const string AdmissionsStaff = "AdmissionsStaff";
 
     /// <summary>Administrators, counsellors and visa officers: opening and progressing visa cases.</summary>

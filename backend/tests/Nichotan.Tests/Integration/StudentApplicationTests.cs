@@ -38,12 +38,12 @@ public class StudentApplicationTests(ApiFactory api)
     {
         var admin = await Flows.AdminAsync(api);
         var (counsellor, _, _, _) = await Flows.NewStaffAsync(api, admin, "AdmissionsCounsellor");
-        var institution = await (await counsellor.PostAsJsonAsync("/api/institutions", new { name = "Student University " + Guid.NewGuid().ToString("N")[..8], country = "Canada", notes = "PRIVATE STAFF NOTE" })).Read<JsonElement>();
+        var institution = await (await admin.PostAsJsonAsync("/api/institutions", new { name = "Student University " + Guid.NewGuid().ToString("N")[..8], country = "Canada", notes = "PRIVATE STAFF NOTE" })).Read<JsonElement>();
         var institutionId = institution.GetProperty("id").GetGuid();
         var ids = new List<Guid>();
         for (var i = 0; i < programmes; i++)
         {
-            var p = await (await counsellor.PostAsJsonAsync("/api/programmes", new { institutionId, name = $"Programme {i} {Guid.NewGuid().ToString("N")[..4]}", level, intakes = new[] { new { term = "Fall", year = Year }, new { term = "Winter", year = 2001 } } })).Read<JsonElement>();
+            var p = await (await admin.PostAsJsonAsync("/api/programmes", new { institutionId, name = $"Programme {i} {Guid.NewGuid().ToString("N")[..4]}", level, intakes = new[] { new { term = "Fall", year = Year }, new { term = "Winter", year = 2001 } } })).Read<JsonElement>();
             ids.Add(p.GetProperty("id").GetGuid());
         }
 
@@ -56,16 +56,19 @@ public class StudentApplicationTests(ApiFactory api)
     [Fact]
     public async Task Students_choose_from_the_directory_without_seeing_staff_notes_or_past_intakes()
     {
-        var (_, counsellor, institutionId, programmes) = await SetUpAsync(1);
+        var (admin, counsellor, institutionId, programmes) = await SetUpAsync(1);
         var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
-        var archived = await (await counsellor.PostAsJsonAsync("/api/institutions", new { name = "Archived University " + Guid.NewGuid().ToString("N")[..8], country = "Germany" })).Read<JsonElement>();
-        await counsellor.PostAsJsonAsync("/api/programmes", new { institutionId = archived.GetProperty("id").GetGuid(), name = "Hidden", level = "Undergraduate", intakes = new[] { new { term = "Fall", year = Year } } });
-        await counsellor.PostAsJsonAsync($"/api/institutions/{archived.GetProperty("id").GetGuid()}/archive", new { archived = true });
+        var archived = await (await admin.PostAsJsonAsync("/api/institutions", new { name = "Archived University " + Guid.NewGuid().ToString("N")[..8], country = "Germany" })).Read<JsonElement>();
+        await admin.PostAsJsonAsync("/api/programmes", new { institutionId = archived.GetProperty("id").GetGuid(), name = "Hidden", level = "Undergraduate", intakes = new[] { new { term = "Fall", year = Year } } });
+        await admin.PostAsJsonAsync($"/api/institutions/{archived.GetProperty("id").GetGuid()}/archive", new { archived = true });
+        var malaysian = await (await admin.PostAsJsonAsync("/api/institutions", new { name = "Kuala Lumpur Partner " + Guid.NewGuid().ToString("N")[..8], country = "Malaysia" })).Read<JsonElement>();
+        await admin.PostAsJsonAsync("/api/programmes", new { institutionId = malaysian.GetProperty("id").GetGuid(), name = "Listed Only", level = "Undergraduate", intakes = new[] { new { term = "Fall", year = Year } } });
 
         var directory = await (await candidate.GetAsync("/api/admissions/directory")).Read<JsonElement>();
         var mine = directory.EnumerateArray().Single(i => i.GetProperty("id").GetGuid() == institutionId);
         mine.GetProperty("programmes").EnumerateArray().Single().GetProperty("intakes").GetArrayLength().Should().Be(1, "the 2001 intake is in the past");
-        directory.GetRawText().Should().NotContain("PRIVATE STAFF NOTE").And.NotContain("Archived University");
+        directory.GetRawText().Should().NotContain("PRIVATE STAFF NOTE").And.NotContain("Archived University")
+            .And.NotContain("Kuala Lumpur Partner", "partners in countries without application support aren't offered to students");
         (await api.NewClient().GetAsync("/api/admissions/directory")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await counsellor.GetAsync("/api/admissions/directory")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }

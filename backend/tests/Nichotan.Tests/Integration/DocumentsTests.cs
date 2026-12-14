@@ -37,10 +37,10 @@ public class DocumentsTests(ApiFactory api)
         var admin = await Flows.AdminAsync(api);
         var (counsellor, _, _, _) = await Flows.NewStaffAsync(api, admin, "AdmissionsCounsellor");
         var (reviewer, _, _, _) = await Flows.NewStaffAsync(api, admin, "AdmissionsCounsellor");
-        var institution = await (await counsellor.PostAsJsonAsync("/api/institutions", new { name = "Docs University " + Guid.NewGuid().ToString("N")[..8], country = "Canada" })).Read<JsonElement>();
+        var institution = await (await admin.PostAsJsonAsync("/api/institutions", new { name = "Docs University " + Guid.NewGuid().ToString("N")[..8], country = "Canada" })).Read<JsonElement>();
         var institutionId = institution.GetProperty("id").GetGuid();
         async Task<Guid> Programme(string name, string level) =>
-            (await (await counsellor.PostAsJsonAsync("/api/programmes", new { institutionId, name, level, intakes = new[] { new { term = "Fall", year = Year } } })).Read<JsonElement>()).GetProperty("id").GetGuid();
+            (await (await admin.PostAsJsonAsync("/api/programmes", new { institutionId, name, level, intakes = new[] { new { term = "Fall", year = Year } } })).Read<JsonElement>()).GetProperty("id").GetGuid();
         return (admin, counsellor, reviewer, institutionId, await Programme("Business", "Undergraduate"), await Programme("Data Science", "Postgraduate"));
     }
 
@@ -88,7 +88,7 @@ public class DocumentsTests(ApiFactory api)
         onChecklist.GetProperty("status").GetString().Should().Be("Uploaded");
 
         // The next programme is a new application, with the passport linked automatically.
-        var another = await NewApplicationAsync(counsellor, candidateId, await NewProgrammeAsync(counsellor, institutionId, "Second", "Undergraduate"));
+        var another = await NewApplicationAsync(counsellor, candidateId, await NewProgrammeAsync(admin, institutionId, "Second", "Undergraduate"));
         another.Should().NotBe(started);
         var onAnother = (await (await counsellor.GetAsync($"/api/admissions/{another}/checklist")).Read<JsonElement>()).GetProperty("items").EnumerateArray()
             .Single(i => i.GetProperty("slot").GetProperty("typeName").GetString() == "Passport").GetProperty("slot");
@@ -146,7 +146,7 @@ public class DocumentsTests(ApiFactory api)
         var first = await NewApplicationAsync(counsellor, candidateId, ugProgramme);
         var id = (await (await UploadAsync(candidate, await TypeIdAsync(admin, "Passport"), Pdf("p"))).Read<JsonElement>()).GetProperty("id").GetGuid();
 
-        var second = await NewApplicationAsync(counsellor, candidateId, await NewProgrammeAsync(counsellor, institutionId, "Economics", "Undergraduate"));
+        var second = await NewApplicationAsync(counsellor, candidateId, await NewProgrammeAsync(admin, institutionId, "Economics", "Undergraduate"));
 
         var detail = await (await counsellor.GetAsync($"/api/documents/{id}")).Read<JsonElement>();
         detail.GetProperty("linkedApplicationIds").EnumerateArray().Select(e => e.GetGuid()).Should().BeEquivalentTo([first, second]);
@@ -176,7 +176,7 @@ public class DocumentsTests(ApiFactory api)
         var a = await NewApplicationAsync(counsellor, candidateId, ugProgramme);
         a.Should().Be(started);
         records = await TypeIdAsync(admin, "Passport");
-        var b = await NewApplicationAsync(counsellor, candidateId, await NewProgrammeAsync(counsellor, institutionId, "Arts", "Undergraduate"));
+        var b = await NewApplicationAsync(counsellor, candidateId, await NewProgrammeAsync(admin, institutionId, "Arts", "Undergraduate"));
         var detail = await (await Upload(b)).Read<JsonElement>();
         detail.GetProperty("linkedApplicationIds").EnumerateArray().Select(e => e.GetGuid()).Should().Equal(b);
 
@@ -273,7 +273,7 @@ public class DocumentsTests(ApiFactory api)
         var (other, _, _, _) = await Flows.RegisterCandidateAsync(api);
         var candidateId = await CandidateIdAsync(candidate);
         var records = await TypeIdAsync(admin, "Academic records");
-        await Flows.OpenApplicationAsync(counsellor, candidate);
+        await Flows.OpenApplicationAsync(admin, candidate);
 
         (await UploadAsync(counsellor, records, Pdf("c"))).StatusCode.Should().Be(HttpStatusCode.BadRequest, "staff must say which candidate");
         var detail = await (await UploadAsync(counsellor, records, Pdf("c"), candidateId: candidateId)).Read<JsonElement>();
@@ -344,7 +344,7 @@ public class DocumentsTests(ApiFactory api)
             .GetProperty("items").EnumerateArray().Where(i => i.GetProperty("slot").GetProperty("required").GetBoolean()).Select(i => i.GetProperty("slot").GetProperty("typeName").GetString()!).ToArray();
 
         (await Names(existing)).Should().NotContain("CV", "an existing checklist isn't rewritten silently");
-        var other = await NewApplicationAsync(counsellor, candidateId, await NewProgrammeAsync(counsellor, institutionId, "Law", "Undergraduate"));
+        var other = await NewApplicationAsync(counsellor, candidateId, await NewProgrammeAsync(admin, institutionId, "Law", "Undergraduate"));
         (await Names(other)).Should().Contain("CV", "a new application takes the current template");
 
         (await counsellor.PostAsync($"/api/admissions/{existing}/checklist/refresh", null)).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -375,7 +375,7 @@ public class DocumentsTests(ApiFactory api)
         forced.GetProperty("history").EnumerateArray().Last().GetProperty("note").GetString().Should().Contain("outstanding");
 
         // With everything uploaded the move goes through without a confirmation.
-        var app2 = await NewApplicationAsync(counsellor, candidateId, await NewProgrammeAsync(counsellor, institutionId, "History", "Undergraduate"));
+        var app2 = await NewApplicationAsync(counsellor, candidateId, await NewProgrammeAsync(admin, institutionId, "History", "Undergraduate"));
         foreach (var name in new[] { "Passport", "Academic records" })
         {
             var id = (await (await UploadAsync(candidate, await TypeIdAsync(admin, name), Pdf(name))).Read<JsonElement>()).GetProperty("id").GetGuid();

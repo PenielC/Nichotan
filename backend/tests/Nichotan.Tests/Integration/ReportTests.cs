@@ -18,9 +18,9 @@ public class ReportTests(ApiFactory api)
     {
         var admin = await Flows.AdminAsync(api);
         var (counsellor, _, _, _) = await Flows.NewStaffAsync(api, admin, "AdmissionsCounsellor");
-        var institution = await (await counsellor.PostAsJsonAsync("/api/institutions", new { name = "Report " + Guid.NewGuid().ToString("N")[..8], country = "Canada" })).Read<JsonElement>();
+        var institution = await (await admin.PostAsJsonAsync("/api/institutions", new { name = "Report " + Guid.NewGuid().ToString("N")[..8], country = "Canada" })).Read<JsonElement>();
         var institutionId = institution.GetProperty("id").GetGuid();
-        var programme = await (await counsellor.PostAsJsonAsync("/api/programmes", new { institutionId, name = "Study", level = "Undergraduate", intakes = new[] { new { term = "Fall", year = Year } } })).Read<JsonElement>();
+        var programme = await (await admin.PostAsJsonAsync("/api/programmes", new { institutionId, name = "Study", level = "Undergraduate", intakes = new[] { new { term = "Fall", year = Year } } })).Read<JsonElement>();
         var (student, _, _, _) = await Flows.RegisterCandidateAsync(api);
         var created = await (await student.PostAsJsonAsync("/api/admissions/mine", new { programmeId = programme.GetProperty("id").GetGuid(), intakeTerm = "Fall", intakeYear = Year })).Read<JsonElement>();
         var id = created.GetProperty("id").GetGuid();

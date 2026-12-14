@@ -9,7 +9,7 @@ using Nichotan.Domain.Applications;
 
 namespace Nichotan.Api.Controllers;
 
-public record SaveInstitutionRequest(string Name, DestinationCountry Country, string? Website, string? Notes);
+public record SaveInstitutionRequest(string Name, InstitutionCountry Country, string? Website, string? Notes);
 public record SaveProgrammeRequest(Guid InstitutionId, string Name, ApplicantLevel Level, IReadOnlyList<IntakeDto> Intakes);
 public record ArchiveRequest(bool Archived);
 public record CreateAdmissionRequest(Guid CandidateId, Guid ProgrammeId, StartTerm IntakeTerm, int IntakeYear);
@@ -20,27 +20,27 @@ public record SuggestSchoolRequest(string InstitutionName, DestinationCountry Co
 public record UpdateSuggestionRequest(SuggestionStatus Status, string? StaffNote);
 public record AdmissionDetailsRequest(string? InstitutionReference, string? PortalUrl);
 
-/// <summary>The institution and programme directory. Case workers read it; administrators and counsellors change it.</summary>
+/// <summary>The institution (partner) and programme directory. Case workers read it; only administrators change it (BR-5.3).</summary>
 [ApiController]
 [Route("api")]
 public class DirectoryController(ISender sender) : ControllerBase
 {
     [Authorize(Policy = Policies.CaseWorker)]
     [HttpGet("institutions")]
-    public async Task<IReadOnlyList<InstitutionResult>> Institutions([FromQuery] DestinationCountry? country, [FromQuery] string? search, [FromQuery] bool includeArchived = false, CancellationToken cancellationToken = default) =>
+    public async Task<IReadOnlyList<InstitutionResult>> Institutions([FromQuery] InstitutionCountry? country, [FromQuery] string? search, [FromQuery] bool includeArchived = false, CancellationToken cancellationToken = default) =>
         await sender.Send(new ListInstitutionsQuery(country, search, includeArchived), cancellationToken);
 
-    [Authorize(Policy = Policies.AdmissionsStaff)]
+    [Authorize(Policy = Policies.Administrator)]
     [HttpPost("institutions")]
     public async Task<InstitutionResult> CreateInstitution(SaveInstitutionRequest request, CancellationToken cancellationToken) =>
         await sender.Send(new SaveInstitutionCommand(null, request.Name, request.Country, request.Website, request.Notes), cancellationToken);
 
-    [Authorize(Policy = Policies.AdmissionsStaff)]
+    [Authorize(Policy = Policies.Administrator)]
     [HttpPut("institutions/{id:guid}")]
     public async Task<InstitutionResult> UpdateInstitution(Guid id, SaveInstitutionRequest request, CancellationToken cancellationToken) =>
         await sender.Send(new SaveInstitutionCommand(id, request.Name, request.Country, request.Website, request.Notes), cancellationToken);
 
-    [Authorize(Policy = Policies.AdmissionsStaff)]
+    [Authorize(Policy = Policies.Administrator)]
     [HttpPost("institutions/{id:guid}/archive")]
     public async Task<InstitutionResult> ArchiveInstitution(Guid id, ArchiveRequest request, CancellationToken cancellationToken) =>
         await sender.Send(new SetInstitutionArchivedCommand(id, request.Archived), cancellationToken);
@@ -50,17 +50,17 @@ public class DirectoryController(ISender sender) : ControllerBase
     public async Task<IReadOnlyList<ProgrammeResult>> Programmes([FromQuery] Guid? institutionId, [FromQuery] ApplicantLevel? level, [FromQuery] DestinationCountry? country, [FromQuery] bool includeArchived = false, CancellationToken cancellationToken = default) =>
         await sender.Send(new ListProgrammesQuery(institutionId, level, country, includeArchived), cancellationToken);
 
-    [Authorize(Policy = Policies.AdmissionsStaff)]
+    [Authorize(Policy = Policies.Administrator)]
     [HttpPost("programmes")]
     public async Task<ProgrammeResult> CreateProgramme(SaveProgrammeRequest request, CancellationToken cancellationToken) =>
         await sender.Send(new SaveProgrammeCommand(null, request.InstitutionId, request.Name, request.Level, request.Intakes), cancellationToken);
 
-    [Authorize(Policy = Policies.AdmissionsStaff)]
+    [Authorize(Policy = Policies.Administrator)]
     [HttpPut("programmes/{id:guid}")]
     public async Task<ProgrammeResult> UpdateProgramme(Guid id, SaveProgrammeRequest request, CancellationToken cancellationToken) =>
         await sender.Send(new SaveProgrammeCommand(id, request.InstitutionId, request.Name, request.Level, request.Intakes), cancellationToken);
 
-    [Authorize(Policy = Policies.AdmissionsStaff)]
+    [Authorize(Policy = Policies.Administrator)]
     [HttpPost("programmes/{id:guid}/archive")]
     public async Task<ProgrammeResult> ArchiveProgramme(Guid id, ArchiveRequest request, CancellationToken cancellationToken) =>
         await sender.Send(new SetProgrammeArchivedCommand(id, request.Archived), cancellationToken);

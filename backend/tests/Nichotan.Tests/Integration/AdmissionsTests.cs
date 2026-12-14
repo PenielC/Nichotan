@@ -29,9 +29,9 @@ public class AdmissionsTests(ApiFactory api)
     {
         var admin = await Flows.AdminAsync(api);
         var (counsellor, _, _, _) = await Flows.NewStaffAsync(api, admin, "AdmissionsCounsellor");
-        var institution = await (await counsellor.PostAsJsonAsync("/api/institutions", new { name = "University " + Guid.NewGuid().ToString("N")[..8], country = "Canada", website = "https://uni.example.test" })).Read<JsonElement>();
-        var programmeId = await NewProgrammeAsync(counsellor, institution.GetProperty("id").GetGuid(), "Computer Science");
-        var otherId = await NewProgrammeAsync(counsellor, institution.GetProperty("id").GetGuid(), "Economics");
+        var institution = await (await admin.PostAsJsonAsync("/api/institutions", new { name = "University " + Guid.NewGuid().ToString("N")[..8], country = "Canada", website = "https://uni.example.test" })).Read<JsonElement>();
+        var programmeId = await NewProgrammeAsync(admin, institution.GetProperty("id").GetGuid(), "Computer Science");
+        var otherId = await NewProgrammeAsync(admin, institution.GetProperty("id").GetGuid(), "Economics");
         return (counsellor, admin, programmeId, otherId);
     }
 
@@ -87,25 +87,86 @@ public class AdmissionsTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task Counsellors_and_admins_maintain_the_directory_and_students_cannot()
+    public async Task Only_admins_change_the_directory_counsellors_view_it_and_students_cannot_see_it()
     {
-        var (counsellor, admin, _, _) = await SetUpAsync();
+        var (counsellor, admin, programmeId, _) = await SetUpAsync();
         var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
         var body = new { name = "Directory Test " + Guid.NewGuid().ToString("N")[..8], country = "Germany" };
 
         (await candidate.GetAsync("/api/institutions")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await candidate.PostAsJsonAsync("/api/institutions", body)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-        var created = await (await counsellor.PostAsJsonAsync("/api/institutions", body)).Read<JsonElement>();
-        (await counsellor.PostAsJsonAsync("/api/institutions", body)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        // Counsellors can read the directory but not add, edit, archive or restore institutions or programmes.
+        (await counsellor.GetAsync("/api/institutions")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await counsellor.GetAsync("/api/programmes")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await counsellor.PostAsJsonAsync("/api/institutions", body)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var existing = await (await admin.GetAsync($"/api/programmes?includeArchived=true")).Read<JsonElement>();
+        var institutionId = existing.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == programmeId).GetProperty("institutionId").GetGuid();
+        (await counsellor.PutAsJsonAsync($"/api/institutions/{institutionId}", new { name = "Renamed", country = "Canada" })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await counsellor.PostAsJsonAsync($"/api/institutions/{institutionId}/archive", new { archived = true })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await counsellor.PostAsJsonAsync("/api/programmes", new { institutionId, name = "Counsellor Programme", level = "Undergraduate", intakes = new[] { new { term = "Fall", year = Year } } })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await counsellor.PutAsJsonAsync($"/api/programmes/{programmeId}", new { institutionId, name = "Renamed", level = "Undergraduate", intakes = new[] { new { term = "Fall", year = Year } } })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await counsellor.PostAsJsonAsync($"/api/programmes/{programmeId}/archive", new { archived = true })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var unchanged = await (await counsellor.GetAsync("/api/programmes")).Read<JsonElement>();
+        unchanged.EnumerateArray().Should().Contain(p => p.GetProperty("id").GetGuid() == programmeId && p.GetProperty("name").GetString() == "Computer Science");
+
+        var created = await (await admin.PostAsJsonAsync("/api/institutions", body)).Read<JsonElement>();
+        (await admin.PostAsJsonAsync("/api/institutions", body)).StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await admin.PostAsJsonAsync("/api/institutions", new { name = "Another " + Guid.NewGuid().ToString("N")[..8], country = "Germany", website = "not a url" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var id = created.GetProperty("id").GetGuid();
-        (await counsellor.PostAsJsonAsync($"/api/institutions/{id}/archive", new { archived = true })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await admin.PostAsJsonAsync($"/api/institutions/{id}/archive", new { archived = true })).StatusCode.Should().Be(HttpStatusCode.OK);
         var visible = await (await counsellor.GetAsync("/api/institutions?country=Germany")).Read<JsonElement>();
         visible.EnumerateArray().Should().NotContain(i => i.GetProperty("id").GetGuid() == id, "archived institutions drop out of the default list");
         var all = await (await counsellor.GetAsync("/api/institutions?country=Germany&includeArchived=true")).Read<JsonElement>();
         all.EnumerateArray().Should().Contain(i => i.GetProperty("id").GetGuid() == id);
+
+        (await admin.PutAsJsonAsync($"/api/institutions/{id}", new { name = body.name + " Renamed", country = "Germany", website = "https://renamed.example.test" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await admin.PostAsJsonAsync($"/api/institutions/{id}/archive", new { archived = false })).StatusCode.Should().Be(HttpStatusCode.OK);
+        var restored = await (await counsellor.GetAsync("/api/institutions?country=Germany")).Read<JsonElement>();
+        restored.EnumerateArray().Single(i => i.GetProperty("id").GetGuid() == id).GetProperty("name").GetString().Should().Be(body.name + " Renamed");
+    }
+
+    [Fact]
+    public async Task Partners_can_be_listed_in_more_countries_but_applications_stay_in_Canada_and_Germany()
+    {
+        var (counsellor, admin, _, _) = await SetUpAsync();
+        var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
+        await SubmitFormAsync(candidate);
+        var candidateId = await CandidateIdAsync(candidate);
+
+        foreach (var country in new[] { "Malaysia", "UnitedKingdom", "UnitedStates" })
+        {
+            var partner = await (await admin.PostAsJsonAsync("/api/institutions", new { name = $"Partner {country} " + Guid.NewGuid().ToString("N")[..8], country })).Read<JsonElement>();
+            partner.GetProperty("country").GetString().Should().Be(country);
+            partner.GetProperty("takesApplications").GetBoolean().Should().BeFalse();
+            var listed = await (await counsellor.GetAsync($"/api/institutions?country={country}")).Read<JsonElement>();
+            listed.EnumerateArray().Should().Contain(i => i.GetProperty("id").GetGuid() == partner.GetProperty("id").GetGuid());
+
+            var programmeId = await NewProgrammeAsync(admin, partner.GetProperty("id").GetGuid(), "Business");
+            var refused = await counsellor.PostAsJsonAsync("/api/admissions", new { candidateId, programmeId, intakeTerm = "Fall", intakeYear = Year });
+            refused.StatusCode.Should().Be(HttpStatusCode.BadRequest, $"the system doesn't handle applications in {country} yet");
+        }
+
+        (await admin.PostAsJsonAsync("/api/institutions", new { name = "Nowhere " + Guid.NewGuid().ToString("N")[..8], country = "France" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var canadian = await (await admin.PostAsJsonAsync("/api/institutions", new { name = "Canadian " + Guid.NewGuid().ToString("N")[..8], country = "Canada" })).Read<JsonElement>();
+        canadian.GetProperty("takesApplications").GetBoolean().Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task The_website_partners_are_in_the_directory()
+    {
+        var admin = await Flows.AdminAsync(api);
+        var all = await (await admin.GetAsync("/api/institutions?includeArchived=true")).Read<JsonElement>();
+        var names = all.EnumerateArray().Select(i => (i.GetProperty("name").GetString(), i.GetProperty("country").GetString())).ToList();
+
+        names.Should().Contain(("University of Manitoba", "Canada"));
+        names.Should().Contain(("Golden Hills High School", "Canada"));
+        names.Should().Contain(("SRH University", "Germany"));
+        names.Should().Contain(("SEGi University", "Malaysia"));
+        names.Should().Contain(("Arden University", "UnitedKingdom"));
+        names.Should().Contain(("Westcliff University", "UnitedStates"));
+        all.EnumerateArray().Count(i => i.GetProperty("notes").GetString() == "Partner listed on the Nichotan website. Added automatically in December 2026.").Should().Be(31);
     }
 
     [Fact]
