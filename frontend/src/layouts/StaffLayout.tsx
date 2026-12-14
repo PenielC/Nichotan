@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { BarChart3, Building2, CalendarDays, ClipboardList, FileText, FolderCheck, ListChecks, MessageCircleQuestion, GraduationCap, LayoutDashboard, ListTodo, LogOut, Mail, Menu, ScrollText, ShieldCheck, Stamp, UserCog, Users, type LucideIcon } from 'lucide-react'
+import { BarChart3, Building2, CalendarDays, ClipboardList, FileText, Flame, FolderCheck, ListChecks, MessageCircleQuestion, GraduationCap, LayoutDashboard, ListTodo, LogOut, Mail, Menu, ScrollText, ShieldCheck, Stamp, UserCog, Users, type LucideIcon } from 'lucide-react'
 import { Crest, Wordmark } from '@/components/brand'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
@@ -35,6 +35,7 @@ const nav: NavItem[] = [
   { to: '/staff/team', label: 'Staff accounts', icon: UserCog, roles: ['Administrator'] },
   { to: '/staff/messages', label: 'Messages', icon: Mail, roles: ['Administrator'] },
   { to: '/staff/audit', label: 'Audit log', icon: ScrollText, roles: ['Administrator'] },
+  { to: '/staff/paper-copies', label: 'Paper copies', icon: Flame, roles: ['Administrator'] },
   { to: '/account/security', label: 'Account security', icon: ShieldCheck },
 ]
 

@@ -342,6 +342,23 @@ public class PublicEventConfiguration : IEntityTypeConfiguration<PublicEvent>
     }
 }
 
+/// <summary>The log of paper copies destroyed (BR-12.7). Entries are never changed or deleted, and a student with entries can't be removed.</summary>
+public class PaperCopyDestructionConfiguration : IEntityTypeConfiguration<PaperCopyDestruction>
+{
+    public void Configure(EntityTypeBuilder<PaperCopyDestruction> b)
+    {
+        b.ToTable("PaperCopyDestructions");
+        b.HasKey(d => d.Id);
+        b.Property(d => d.Reason).HasConversion<string>().HasMaxLength(20);
+        b.Property(d => d.Method).HasConversion<string>().HasMaxLength(20);
+        b.Property(d => d.Description).HasMaxLength(PaperCopyDestruction.MaxDescriptionLength).IsRequired();
+        b.Property(d => d.DestroyedByEmail).HasMaxLength(256);
+        b.HasOne<CandidateProfile>().WithMany().HasForeignKey(d => d.CandidateId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(d => new { d.CandidateId, d.DestroyedOn });
+        b.HasIndex(d => d.DestroyedOn);
+    }
+}
+
 public class TrackerEntryConfiguration : IEntityTypeConfiguration<TrackerEntry>
 {
     public void Configure(EntityTypeBuilder<TrackerEntry> b)

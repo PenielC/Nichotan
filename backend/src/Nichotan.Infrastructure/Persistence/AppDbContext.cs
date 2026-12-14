@@ -25,6 +25,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IClock clock)
     : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IAppDbContext
 {
     public DbSet<CandidateProfile> CandidateProfiles => Set<CandidateProfile>();
+    public DbSet<PaperCopyDestruction> PaperCopyDestructions => Set<PaperCopyDestruction>();
     public DbSet<ApplicationForm> ApplicationForms => Set<ApplicationForm>();
     public DbSet<ApplicationFormVersion> ApplicationFormVersions => Set<ApplicationFormVersion>();
     public DbSet<DocumentType> DocumentTypes => Set<DocumentType>();

@@ -222,6 +222,7 @@ The offer and the formal acceptance are separate records. Neither is worked out 
 | BR-12.4 | Data is encrypted in transit and at rest, and database and storage are backed up with tested restores. | Decided (production) |
 | BR-12.5 | Timestamps are stored in UTC and shown in the viewer's or business timezone. The time zone for the daily reminder digest is UTC (decided, BR-10.6). The time zone for the AI briefing and for showing deadlines to people is not yet confirmed. | Built (UTC) / Open (briefing and display) |
 | BR-12.6 | Retention periods, deletion, candidate data export, hosting provider, data residency and recovery targets (RPO and RTO) are not decided. Records are not permanently deleted until a retention policy is approved. | Open |
+| BR-12.7 | Paper copies of a student's documents are burned once their application process is complete: the student withdraws, arrives at their institution, or the case is closed (an application rejected or a visa refused). Staff who did the burning record it on the student's record: the day, the reason, the method and what was destroyed. Entries can't be changed or removed. Only the paper is destroyed; the student's online record and uploaded documents stay (BR-12.6). Each entry is audited. Admissions staff can see and record entries for a student. Only administrators see the register across all students. The system does not detect when a case is complete; staff decide and record it. | Built |
 
 ## 12a. Enquiries
 

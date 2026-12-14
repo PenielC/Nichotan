@@ -20,6 +20,7 @@ namespace Nichotan.Application.Common;
 public interface IAppDbContext
 {
     DbSet<CandidateProfile> CandidateProfiles { get; }
+    DbSet<PaperCopyDestruction> PaperCopyDestructions { get; }
     DbSet<ApplicationForm> ApplicationForms { get; }
     DbSet<ApplicationFormVersion> ApplicationFormVersions { get; }
     DbSet<DocumentType> DocumentTypes { get; }

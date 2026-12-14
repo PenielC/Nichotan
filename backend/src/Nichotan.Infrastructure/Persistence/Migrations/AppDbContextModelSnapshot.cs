@@ -685,6 +685,55 @@ namespace Nichotan.Infrastructure.Persistence.Migrations
                     b.ToTable("CandidateProfiles", (string)null);
                 });
 
+            modelBuilder.Entity("Nichotan.Domain.Candidates.PaperCopyDestruction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("DestroyedByEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid>("DestroyedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("DestroyedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DestroyedOn");
+
+                    b.HasIndex("CandidateId", "DestroyedOn");
+
+                    b.ToTable("PaperCopyDestructions", (string)null);
+                });
+
             modelBuilder.Entity("Nichotan.Domain.Documents.ApplicationChecklistItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2073,6 +2122,15 @@ namespace Nichotan.Infrastructure.Persistence.Migrations
                     b.HasOne("Nichotan.Infrastructure.Identity.AppUser", null)
                         .WithOne()
                         .HasForeignKey("Nichotan.Domain.Candidates.CandidateProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Nichotan.Domain.Candidates.PaperCopyDestruction", b =>
+                {
+                    b.HasOne("Nichotan.Domain.Candidates.CandidateProfile", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

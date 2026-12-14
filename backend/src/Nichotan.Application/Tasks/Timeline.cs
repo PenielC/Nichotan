@@ -82,6 +82,10 @@ public partial class GetCandidateTimelineHandler(IAppDbContext db, ICurrentUser 
         entries.AddRange(tasks.Select(t => new TimelineEntry(t.CreatedAtUtc, null, "Task", $"Task added: {t.Title}", null, t.CreatedByEmail, "task", t.Id)));
         entries.AddRange(tasks.Where(t => t.CompletedAtUtc is not null).Select(t => new TimelineEntry(t.CompletedAtUtc!.Value, null, "Task", $"Task {(t.Status == StaffTaskStatus.Done ? "done" : "cancelled")}: {t.Title}", null, t.CompletedByEmail, "task", t.Id)));
 
+        // Paper copies destroyed (BR-12.7).
+        var destructions = await db.PaperCopyDestructions.AsNoTracking().Where(d => d.CandidateId == id).ToListAsync(cancellationToken);
+        entries.AddRange(destructions.Select(d => new TimelineEntry(d.CreatedAtUtc, d.DestroyedOn, "Paper copies", $"Paper copies destroyed ({Words(d.Method.ToString()).ToLowerInvariant()}): {d.Description}", Words(d.Reason.ToString()), d.DestroyedByEmail, null, null)));
+
         // Opening someone's whole history is audited, like opening their form.
         audit.Add(AuditAction.CandidateTimelineViewed, entityType: nameof(Domain.Candidates.CandidateProfile), entityId: id.ToString());
         await db.SaveChangesAsync(cancellationToken);

@@ -21,6 +21,7 @@ import Reports from '@/pages/staff/Reports'
 import Tasks from '@/pages/staff/Tasks'
 import { ApplicationList } from '@/pages/staff/Applications'
 import AuditLog from '@/pages/staff/AuditLog'
+import PaperCopies from '@/pages/staff/PaperCopies'
 import { CandidateDetail, CandidateList } from '@/pages/staff/Candidates'
 import Dashboard from '@/pages/staff/Dashboard'
 import { Checklists } from '@/pages/staff/Checklists'
@@ -107,6 +108,7 @@ export const router = createBrowserRouter([
               { path: 'team', element: <Team /> },
               { path: 'checklists', element: <Checklists /> },
               { path: 'audit', element: <AuditLog /> },
+              { path: 'paper-copies', element: <PaperCopies /> },
               { path: 'messages', element: <Messages /> },
             ],
           },

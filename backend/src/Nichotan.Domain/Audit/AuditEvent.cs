@@ -87,6 +87,7 @@ public enum AuditAction
     ApplicationRequestWithdrawn,
     ApplicationRequestAdded,
     CandidateAgreedToTerms,
+    PaperCopiesDestroyed,
 }
 
 /// <summary>

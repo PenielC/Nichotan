@@ -19,6 +19,7 @@ import { TimelineCard } from '@/components/timeline'
 import { CandidateAdmissionsCard } from '@/pages/staff/Admissions'
 import { TasksCard } from '@/pages/staff/Tasks'
 import { CandidateDocumentsCard } from '@/pages/staff/Documents'
+import { PaperCopiesCard } from '@/components/paper-copies-card'
 import { ApiError, get, post, query, type CandidateProfile, type CandidateSummary, type Paged } from '@/lib/api'
 import { formatDate, formatDateTime } from '@/lib/format'
 
@@ -161,6 +162,7 @@ export function CandidateDetail() {
             <ApplicationFormCard candidateId={candidate.data.id} />
             <CandidateDocumentsCard candidateId={candidate.data.id} />
             <TasksCard candidateId={candidate.data.id} />
+            <PaperCopiesCard candidateId={candidate.data.id} />
             <TimelineCard candidateId={candidate.data.id} />
           </div>
         </>
