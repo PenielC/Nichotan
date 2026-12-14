@@ -23,7 +23,7 @@ export default function Privacy() {
         ← Back to home
       </Link>
       <h1 className="mt-6 text-3xl font-bold text-foreground">Privacy Policy: Nicho Tan student app</h1>
-      <p>Last updated: 10 December 2026</p>
+      <p>Last updated: 14 December 2026</p>
       <p>
         Nicho Tan Consulting (“Nicho Tan”, “we”), 59 Vanpraagh, Milton Park, Harare, Zimbabwe, uses this app to help
         students apply to study abroad, get a visa and prepare to travel. We are responsible for the personal information
@@ -46,6 +46,10 @@ export default function Privacy() {
         <li>
           <strong>Your signature:</strong> the signature you draw, the name you type, the time and your IP address. If you
           signed on paper, a scan of that form.
+        </li>
+        <li>
+          <strong>Paper copies:</strong> if you give us paper forms or copies of documents, we keep them only until your
+          application process is complete (see “How long we keep it”).
         </li>
         <li>
           <strong>Documents:</strong> such as your passport, academic certificates and transcripts, proof of funds and
@@ -98,7 +102,8 @@ export default function Privacy() {
           result.
         </li>
         <li>
-          <strong>Our email provider,</strong> to deliver messages to you.
+          <strong>Our email provider,</strong> to deliver messages to you: Microsoft Azure (which keeps its email records in
+          Europe) or our own mail host.
         </li>
         <li>
           <strong>Authorities</strong> where the law requires us to.
@@ -108,12 +113,22 @@ export default function Privacy() {
         Our staff may also contact you on WhatsApp, for example with a list of documents still needed and a link to sign
         in. WhatsApp’s own privacy policy applies to those messages.
       </p>
+      <p>
+        Our public website,{' '}
+        <a className="underline" href="https://www.nichotan.com/privacy-policy/">
+          www.nichotan.com
+        </a>
+        , has its own privacy policy. It uses Google Analytics and Google Maps (only after you accept cookies) and
+        LeadConnector for event registration forms and chat.
+      </p>
 
       <H>Transfers to other countries</H>
       <p>
         Studying abroad means sending your information abroad: to the institutions and authorities in the country you
-        choose, such as Canada or Germany. Our service providers may also store or process it outside Zimbabwe. By
-        applying through us you agree to these transfers.
+        choose. Our partner institutions are in Canada, Germany, Malaysia, the United Kingdom and the United States. We
+        send each institution only what your application to it needs. The app itself is hosted on Microsoft Azure outside
+        Zimbabwe, because Azure has no data centre in Zimbabwe. We record the legal basis and safeguards for these
+        transfers and obtain any authorisation that Zimbabwean law requires.
       </p>
 
       <H>Cookies</H>
@@ -131,15 +146,24 @@ export default function Privacy() {
 
       <H>How long we keep it</H>
       <p>
-        We keep your records for as long as we are helping you, and afterwards for as long as we need them for legal,
-        record-keeping or dispute reasons. You can ask us to delete them. Deleted files and backups can take a few weeks
-        to disappear completely, and we may have to keep some records where the law requires it.
+        We keep your records in the app for as long as we are helping you, and afterwards for as long as we need them for
+        legal, record-keeping or dispute reasons. We are setting fixed periods for how long each kind of record is kept,
+        and will publish them on this page. You can ask us to delete your records. Deleted files and backups can take a
+        few weeks to disappear completely, and we may have to keep some records where the law requires it.
+      </p>
+      <p>
+        Paper copies are different. We keep them locked away only until your application process is complete: when you
+        withdraw, when you arrive at your institution, or when your case is closed (for example after a rejected
+        application or a refused visa). Our staff then burn them. We keep a record that they were destroyed, and your
+        records in the app stay as described above.
       </p>
 
       <H>Students under 18</H>
       <p>
         If you are under 18, for example applying to high school abroad, a parent or guardian must agree before you
-        register or send us information, and they can use the rights below on your behalf.
+        register or send us information. We take reasonable steps to check your age and to involve your parent or
+        guardian, and may ask for their written authority where the law or the institution requires it. They can use the
+        rights below on your behalf, and we will still respect your own rights and interests.
       </p>
 
       <H>Your rights</H>
