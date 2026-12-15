@@ -20,12 +20,15 @@ export interface Intake {
 }
 
 /**
- * Where a directory institution (partner) is. Wider than DestinationCountry: Nichotan lists partners in more countries than the
- * system handles applications for (the server enforces this).
+ * Where a directory institution (partner) is. Nicho Tan recruits for Canada and Germany only (BR-5.3a); the other values belong to
+ * partners listed before December 2026, which are kept archived for the record.
  */
 export type InstitutionCountry = DestinationCountry | 'Malaysia' | 'UnitedKingdom' | 'UnitedStates'
 
 export const institutionCountries: InstitutionCountry[] = ['Canada', 'Germany', 'Malaysia', 'UnitedKingdom', 'UnitedStates']
+
+/** The countries a new partner can be in: the ones Nicho Tan recruits for. */
+export const recruitingCountries: InstitutionCountry[] = ['Canada', 'Germany']
 
 export const institutionCountryLabel: Record<InstitutionCountry, string> = {
   Canada: 'Canada',

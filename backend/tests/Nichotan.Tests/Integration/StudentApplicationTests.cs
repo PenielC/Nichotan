@@ -61,14 +61,12 @@ public class StudentApplicationTests(ApiFactory api)
         var archived = await (await admin.PostAsJsonAsync("/api/institutions", new { name = "Archived University " + Guid.NewGuid().ToString("N")[..8], country = "Germany" })).Read<JsonElement>();
         await admin.PostAsJsonAsync("/api/programmes", new { institutionId = archived.GetProperty("id").GetGuid(), name = "Hidden", level = "Undergraduate", intakes = new[] { new { term = "Fall", year = Year } } });
         await admin.PostAsJsonAsync($"/api/institutions/{archived.GetProperty("id").GetGuid()}/archive", new { archived = true });
-        var malaysian = await (await admin.PostAsJsonAsync("/api/institutions", new { name = "Kuala Lumpur Partner " + Guid.NewGuid().ToString("N")[..8], country = "Malaysia" })).Read<JsonElement>();
-        await admin.PostAsJsonAsync("/api/programmes", new { institutionId = malaysian.GetProperty("id").GetGuid(), name = "Listed Only", level = "Undergraduate", intakes = new[] { new { term = "Fall", year = Year } } });
 
         var directory = await (await candidate.GetAsync("/api/admissions/directory")).Read<JsonElement>();
         var mine = directory.EnumerateArray().Single(i => i.GetProperty("id").GetGuid() == institutionId);
         mine.GetProperty("programmes").EnumerateArray().Single().GetProperty("intakes").GetArrayLength().Should().Be(1, "the 2001 intake is in the past");
         directory.GetRawText().Should().NotContain("PRIVATE STAFF NOTE").And.NotContain("Archived University")
-            .And.NotContain("Kuala Lumpur Partner", "partners in countries without application support aren't offered to students");
+            .And.NotContain("SEGi University", "partners outside Canada and Germany are archived and not offered to students");
         (await api.NewClient().GetAsync("/api/admissions/directory")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await counsellor.GetAsync("/api/admissions/directory")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }

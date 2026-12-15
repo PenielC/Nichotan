@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 /**
- * The partner list, in the order it is shown.
+ * The partner list, in the order it is shown. Nicho Tan recruits for institutions in Canada and Germany only.
  * `dark` logos have white artwork, so they sit on a navy tile. A partner with no `file` shows its name on a tile until its logo is added
  * (put the image in public/images/partners and set `file`, plus `ext` if it is not a .webp).
  */
@@ -27,17 +27,12 @@ const partners: Partner[] = [
   { name: "IU (International University of Applied Sciences) – Germany", file: "iu", ext: "svg", w: 426, h: 142 },
   { name: "SRH University – Germany", file: "srh", w: 390, h: 111 },
   { name: "University of Europe – Germany", file: "university-of-europe", ext: "svg", w: 228, h: 64, dark: true },
-  { name: "SEGi University – Malaysia", file: "partner-1", w: 250, h: 119 },
   { name: "Cape Breton University", file: "partner-2", w: 210, h: 87 },
-  { name: "MAHSA University", file: "partner-6", w: 250, h: 92 },
   { name: "Bodwell High School", file: "partner-7", w: 200, h: 96 },
-  { name: "Asia Pacific University", file: "partner-10", w: 250, h: 69 },
   { name: "Okanagan College", file: "partner-12", w: 154, h: 154 },
   { name: "University of Alberta", file: "partner-13", w: 250, h: 109 },
   { name: "Douglas College", file: "partner-16", w: 233, h: 128 },
   { name: "Vancouver Island University", file: "vancouver", w: 198, h: 99 },
-  { name: "Arden University – UK", file: "arden", ext: "svg", w: 88, h: 104 },
-  { name: "Westcliff University – USA", file: "westcliff", w: 300, h: 75, dark: true },
   { name: "Golden Hills High School", file: "golden-hills-high-school", w: 500, h: 130 },
 ];
 

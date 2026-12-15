@@ -186,6 +186,8 @@ public class SaveInstitutionValidator : AbstractValidator<SaveInstitutionCommand
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Country).IsInEnum();
+        // A new partner must be in a country Nicho Tan recruits for. An existing one elsewhere can still have its name or notes corrected.
+        RuleFor(x => x.Country).Must(c => c.AsDestination() is not null).When(x => x.Id is null).WithMessage(Institution.OnlyCanadaAndGermany);
         RuleFor(x => x.Website).OptionalWebAddress();
         RuleFor(x => x.Notes).MaximumLength(2000);
     }

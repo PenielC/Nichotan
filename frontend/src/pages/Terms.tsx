@@ -87,10 +87,10 @@ export default function Terms() {
 
       <H>Our partner institutions</H>
       <p>
-        We recruit students for partner institutions in Canada, Germany, Malaysia, the United Kingdom and the United
-        States. When you apply to one of them, you may name Nicho Tan as your agent or adviser on your application. If you
-        do, you allow the institution to tell us the status and outcome of your application and allow us to discuss it with them. You stay
-        responsible for what your applications say.
+        We recruit students for partner institutions in Canada and Germany. When you apply to one of them, you may name
+        Nicho Tan as your agent or adviser on your application. If you do, you allow the institution to tell us the status
+        and outcome of your application and allow us to discuss it with them. You stay responsible for what your
+        applications say.
       </p>
 
       <H>Fees and payments</H>

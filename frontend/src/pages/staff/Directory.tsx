@@ -16,13 +16,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ApiError, get, post, put, query } from '@/lib/api'
 import { applicantLevelLabel, startTerms, type ApplicantLevel, type StartTerm } from '@/lib/application'
 import { directoryEditorRoles, hasAnyRole, useAuth } from '@/lib/auth'
-import { institutionCountries, institutionCountryLabel, intakeText, type Institution, type InstitutionCountry, type Intake, type Programme, type Suggestion } from '@/lib/admissions'
+import { institutionCountries, institutionCountryLabel, recruitingCountries, intakeText, type Institution, type InstitutionCountry, type Intake, type Programme, type Suggestion } from '@/lib/admissions'
 import { formatDate } from '@/lib/format'
 
 const levels: ApplicantLevel[] = ['HighSchool', 'Undergraduate', 'Postgraduate']
 const message = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
 
 const countryOptions = institutionCountries.map((c) => ({ value: c, label: institutionCountryLabel[c] }))
+
+/** A new partner must be in a country Nicho Tan recruits for; an archived one elsewhere keeps its own country when its name is corrected. */
+const formCountryOptions = (existing: Institution | null) =>
+  [...recruitingCountries, ...(existing && !recruitingCountries.includes(existing.country) ? [existing.country] : [])].map((c) => ({ value: c, label: institutionCountryLabel[c] }))
 
 /** Only administrators change the directory; counsellors view it. The server enforces the same rule. */
 function useCanManage() {
@@ -113,8 +117,8 @@ export function Directory() {
                         {i.name}
                         {i.isArchived && <Badge variant="outline">Archived</Badge>}
                         {!i.takesApplications && (
-                          <Badge variant="secondary" title="Applications to this country can't be made in the system yet. Only Canada and Germany are supported.">
-                            Listed only
+                          <Badge variant="secondary" title="Nicho Tan recruits for institutions in Canada and Germany only. Kept for the record.">
+                            Not recruiting
                           </Badge>
                         )}
                         {i.website && (
@@ -136,9 +140,11 @@ export function Directory() {
                           <Button variant="ghost" size="icon" aria-label={`Edit ${i.name}`} onClick={() => setEditing(i)}>
                             <Pencil />
                           </Button>
-                          <Button variant="ghost" size="icon" aria-label={i.isArchived ? `Restore ${i.name}` : `Archive ${i.name}`} onClick={() => archive.mutate(i)} disabled={archive.isPending}>
-                            {i.isArchived ? <ArchiveRestore /> : <Archive />}
-                          </Button>
+                          {(!i.isArchived || i.takesApplications) && (
+                            <Button variant="ghost" size="icon" aria-label={i.isArchived ? `Restore ${i.name}` : `Archive ${i.name}`} onClick={() => archive.mutate(i)} disabled={archive.isPending}>
+                              {i.isArchived ? <ArchiveRestore /> : <Archive />}
+                            </Button>
+                          )}
                         </>
                       )}
                     </TableCell>
@@ -187,11 +193,11 @@ function InstitutionForm({ existing, onClose, onSaved }: { existing: Institution
     <>
       <DialogHeader>
         <DialogTitle>{existing ? 'Edit institution' : 'Add institution'}</DialogTitle>
-        <DialogDescription>A university, college or school Nichotan works with. Applications can only be made to ones in Canada and Germany for now.</DialogDescription>
+        <DialogDescription>A university, college or school in Canada or Germany that Nicho Tan recruits for.</DialogDescription>
       </DialogHeader>
       <div className="grid gap-4">
         <Field label="Name" required value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
-        <SelectField label="Country" required options={countryOptions} value={country} onChange={(e) => setCountry(e.target.value as InstitutionCountry)} />
+        <SelectField label="Country" required options={formCountryOptions(existing)} value={country} onChange={(e) => setCountry(e.target.value as InstitutionCountry)} />
         <Field label="Website" type="url" placeholder="https://" value={website} onChange={(e) => setWebsite(e.target.value)} maxLength={500} />
         <div className="grid gap-1.5">
           <Label htmlFor="inst-notes">Notes</Label>

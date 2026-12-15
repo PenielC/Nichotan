@@ -37,6 +37,7 @@ public class Institution : Entity
 
     public Institution(string name, InstitutionCountry country, string? website, string? notes)
     {
+        if (country.AsDestination() is null) throw new DomainException(OnlyCanadaAndGermany);
         Country = country;
         Update(name, website, notes);
     }
@@ -44,7 +45,13 @@ public class Institution : Entity
     public string Name { get; private set; } = string.Empty;
     public InstitutionCountry Country { get; private set; }
 
-    /// <summary>Whether applications can be made to it: only in the countries the system handles (Canada and Germany).</summary>
+    /// <summary>
+    /// Nicho Tan recruits for institutions in Canada and Germany only (BR-5.3a). Partners once listed in Malaysia, the United Kingdom
+    /// and the United States are kept, archived, for the record of past work; no new one can be added or restored.
+    /// </summary>
+    public const string OnlyCanadaAndGermany = "Nicho Tan recruits for institutions in Canada and Germany only.";
+
+    /// <summary>Whether applications can be made to it: only in the countries Nicho Tan recruits for (Canada and Germany).</summary>
     public bool TakesApplications => Country.AsDestination() is not null;
 
     /// <summary>The application's destination. Throws for a partner listed in a country the system doesn't handle applications for yet.</summary>
@@ -62,7 +69,11 @@ public class Institution : Entity
         Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
     }
 
-    public void SetArchived(bool archived) => IsArchived = archived;
+    public void SetArchived(bool archived)
+    {
+        if (!archived && !TakesApplications) throw new DomainException(OnlyCanadaAndGermany + " This institution stays archived.");
+        IsArchived = archived;
+    }
 }
 
 /// <summary>A term and year in which a programme starts.</summary>

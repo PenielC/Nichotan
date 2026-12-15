@@ -16,7 +16,7 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 
 const institutions = [
   { id: 'i-1', name: 'University of Manitoba', country: 'Canada', website: null, notes: null, isArchived: false, programmeCount: 2, takesApplications: true },
-  { id: 'i-2', name: 'Arden University', country: 'UnitedKingdom', website: null, notes: null, isArchived: false, programmeCount: 0, takesApplications: false },
+  { id: 'i-2', name: 'Arden University', country: 'UnitedKingdom', website: null, notes: null, isArchived: true, programmeCount: 0, takesApplications: false },
 ]
 
 function renderPage(roles: string[]) {
@@ -58,10 +58,17 @@ describe('Partners and institutions', () => {
     expect(screen.getByText(/Only administrators can change this list/)).toBeInTheDocument()
   })
 
-  it('names partner countries in full and marks the ones that can’t take applications yet', async () => {
+  it('names partner countries in full and marks the ones Nicho Tan no longer recruits for', async () => {
     renderPage(['AdmissionsCounsellor'])
     await screen.findByText('Arden University')
     expect(screen.getByRole('cell', { name: 'United Kingdom' })).toBeInTheDocument()
-    expect(screen.getAllByText('Listed only')).toHaveLength(1)
+    expect(screen.getAllByText('Not recruiting')).toHaveLength(1)
+  })
+
+  it('doesn’t offer to restore a partner outside Canada and Germany', async () => {
+    renderPage(['Administrator'])
+    await screen.findByText('Arden University')
+    expect(screen.queryByRole('button', { name: 'Restore Arden University' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit Arden University' })).toBeInTheDocument()
   })
 })

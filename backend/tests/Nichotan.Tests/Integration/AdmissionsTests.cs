@@ -128,29 +128,30 @@ public class AdmissionsTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task Partners_can_be_listed_in_more_countries_but_applications_stay_in_Canada_and_Germany()
+    public async Task Nicho_Tan_only_recruits_for_Canada_and_Germany_so_partners_elsewhere_stay_archived()
     {
-        var (counsellor, admin, _, _) = await SetUpAsync();
-        var (candidate, _, _, _) = await Flows.RegisterCandidateAsync(api);
-        await SubmitFormAsync(candidate);
-        var candidateId = await CandidateIdAsync(candidate);
+        var admin = await Flows.AdminAsync(api);
 
         foreach (var country in new[] { "Malaysia", "UnitedKingdom", "UnitedStates" })
         {
-            var partner = await (await admin.PostAsJsonAsync("/api/institutions", new { name = $"Partner {country} " + Guid.NewGuid().ToString("N")[..8], country })).Read<JsonElement>();
-            partner.GetProperty("country").GetString().Should().Be(country);
-            partner.GetProperty("takesApplications").GetBoolean().Should().BeFalse();
-            var listed = await (await counsellor.GetAsync($"/api/institutions?country={country}")).Read<JsonElement>();
-            listed.EnumerateArray().Should().Contain(i => i.GetProperty("id").GetGuid() == partner.GetProperty("id").GetGuid());
-
-            var programmeId = await NewProgrammeAsync(admin, partner.GetProperty("id").GetGuid(), "Business");
-            var refused = await counsellor.PostAsJsonAsync("/api/admissions", new { candidateId, programmeId, intakeTerm = "Fall", intakeYear = Year });
-            refused.StatusCode.Should().Be(HttpStatusCode.BadRequest, $"the system doesn't handle applications in {country} yet");
+            var refused = await admin.PostAsJsonAsync("/api/institutions", new { name = $"Partner {country} " + Guid.NewGuid().ToString("N")[..8], country });
+            refused.StatusCode.Should().Be(HttpStatusCode.BadRequest, $"Nicho Tan doesn't recruit for {country}");
         }
 
         (await admin.PostAsJsonAsync("/api/institutions", new { name = "Nowhere " + Guid.NewGuid().ToString("N")[..8], country = "France" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         var canadian = await (await admin.PostAsJsonAsync("/api/institutions", new { name = "Canadian " + Guid.NewGuid().ToString("N")[..8], country = "Canada" })).Read<JsonElement>();
         canadian.GetProperty("takesApplications").GetBoolean().Should().BeTrue();
+
+        // The partners once listed elsewhere are archived, kept for the record, and can't be restored; their names can still be corrected.
+        var all = await (await admin.GetAsync("/api/institutions?includeArchived=true")).Read<JsonElement>();
+        var segi = all.EnumerateArray().Single(i => i.GetProperty("name").GetString() == "SEGi University" && i.GetProperty("country").GetString() == "Malaysia");
+        segi.GetProperty("isArchived").GetBoolean().Should().BeTrue();
+        var segiId = segi.GetProperty("id").GetGuid();
+        (await admin.PostAsJsonAsync($"/api/institutions/{segiId}/archive", new { archived = false })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await admin.PutAsJsonAsync($"/api/institutions/{segiId}", new { name = "SEGi University", country = "Malaysia", notes = segi.GetProperty("notes").GetString() })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var active = await (await admin.GetAsync("/api/institutions")).Read<JsonElement>();
+        active.EnumerateArray().Should().OnlyContain(i => i.GetProperty("country").GetString() == "Canada" || i.GetProperty("country").GetString() == "Germany");
     }
 
     [Fact]
@@ -166,6 +167,7 @@ public class AdmissionsTests(ApiFactory api)
         names.Should().Contain(("SEGi University", "Malaysia"));
         names.Should().Contain(("Arden University", "UnitedKingdom"));
         names.Should().Contain(("Westcliff University", "UnitedStates"));
+        all.EnumerateArray().Where(i => i.GetProperty("country").GetString() is "Malaysia" or "UnitedKingdom" or "UnitedStates").Should().OnlyContain(i => i.GetProperty("isArchived").GetBoolean(), "Nicho Tan recruits for Canada and Germany only");
         all.EnumerateArray().Count(i => i.GetProperty("notes").GetString() == "Partner listed on the Nichotan website. Added automatically in December 2026.").Should().Be(31);
     }
 

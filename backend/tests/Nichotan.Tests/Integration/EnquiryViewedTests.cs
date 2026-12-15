@@ -63,6 +63,26 @@ public class EnquiryViewedTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Opening_or_updating_an_enquiry_keeps_its_place_in_the_newest_first_list()
+    {
+        var admin = await Flows.AdminAsync(api);
+        var tag = "Order " + Guid.NewGuid().ToString("N")[..8];
+        foreach (var n in new[] { "older", "newer" })
+            await api.NewClient().PostAsJsonAsync("/api/enquiries", new { acceptTerms = true, acceptDataConsent = true, name = $"{tag} {n}", email = "o@example.test", highestQualification = "Diploma", graduationYear = 2022, preferredProgramme = "Nursing", openToGuidance = false, destinationInterest = "Both" });
+
+        async Task<string[]> Names() =>
+            (await (await admin.GetAsync($"/api/enquiries?search={tag}")).Read<JsonElement>()).GetProperty("items").EnumerateArray().Select(i => i.GetProperty("name").GetString()!).ToArray();
+
+        (await Names()).Should().Equal($"{tag} newer", $"{tag} older");
+        var newer = (await (await admin.GetAsync($"/api/enquiries?search={tag} newer")).Read<JsonElement>()).GetProperty("items")[0].GetProperty("id").GetGuid();
+
+        await admin.PostAsync($"/api/enquiries/{newer}/viewed", null);
+        await admin.PutAsJsonAsync($"/api/enquiries/{newer}", new { status = "Closed", staffNote = (string?)null });
+
+        (await Names()).Should().Equal([$"{tag} newer", $"{tag} older"], "an opened, closed enquiry stays where it was instead of dropping below the unopened ones");
+    }
+
+    [Fact]
     public async Task Only_staff_can_mark_an_enquiry_viewed_and_the_state_shows_who_looked()
     {
         var admin = await Flows.AdminAsync(api);

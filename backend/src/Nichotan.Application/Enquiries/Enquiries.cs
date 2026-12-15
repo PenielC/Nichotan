@@ -159,7 +159,8 @@ public class ListEnquiriesHandler(IAppDbContext db, ICurrentUser current) : IQue
         }
 
         var total = await enquiries.CountAsync(cancellationToken);
-        var page = await enquiries.OrderBy(e => e.FirstViewedAtUtc != null).ThenBy(e => e.Status).ThenByDescending(e => e.CreatedAtUtc).Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToListAsync(cancellationToken);
+        // Newest first, whatever has been opened or updated, so an enquiry keeps its place in the list (BR-E.4b).
+        var page = await enquiries.OrderByDescending(e => e.CreatedAtUtc).ThenBy(e => e.Id).Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToListAsync(cancellationToken);
         return new PagedResult<EnquiryResult>(page.Select(EnquiryResult.From).ToList(), query.Page, query.PageSize, total);
     }
 }

@@ -127,10 +127,10 @@ export default function Privacy() {
 
       <H>Transfers to other countries</H>
       <p>
-        The app is hosted on Microsoft Azure outside Zimbabwe, because Azure has no data centre in Zimbabwe, so your
-        information is stored abroad. Our partner institutions are in Canada, Germany, Malaysia, the United Kingdom and the
-        United States; if you name us as your agent or adviser, we share only what is needed. You send
-        your applications and visa application abroad yourself. We record the legal basis and safeguards for our
+        The app is hosted on Microsoft Azure in South Africa, because Azure has no data centre in Zimbabwe, so your
+        information and documents are stored there. Records of the emails we send you are kept in Europe. Our partner
+        institutions are in Canada and Germany; if you name us as your agent or adviser, we share only what is needed. You
+        send your applications and visa application abroad yourself. We record the legal basis and safeguards for our
         transfers and obtain any authorisation that Zimbabwean law requires.
       </p>
 
