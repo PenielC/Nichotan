@@ -11,9 +11,9 @@ using Nichotan.Domain.Identity;
 
 namespace Nichotan.Application.Candidates;
 
-public record CandidateProfileResult(Guid Id, Guid UserId, string FirstName, string LastName, string Email, string? Phone, DateTime CreatedAtUtc, DateTime? AgreedAtUtc)
+public record CandidateProfileResult(Guid Id, Guid UserId, string FirstName, string LastName, string Email, string? Phone, DateTime CreatedAtUtc, DateTime? AgreedAtUtc, bool AgreementIsCurrent)
 {
-    public static CandidateProfileResult From(CandidateProfile p) => new(p.Id, p.UserId, p.FirstName, p.LastName, p.Email, p.Phone, p.CreatedAtUtc, p.AgreedAtUtc);
+    public static CandidateProfileResult From(CandidateProfile p) => new(p.Id, p.UserId, p.FirstName, p.LastName, p.Email, p.Phone, p.CreatedAtUtc, p.AgreedAtUtc, p.HasAgreedToCurrentTerms);
 }
 
 // ─────────────────────────── The candidate's own profile ───────────────────────────
@@ -63,7 +63,7 @@ public class UpdateMyCandidateProfileHandler(IAppDbContext db, IIdentityService 
     }
 }
 
-/// <summary>For students who haven't agreed yet, mostly those whose account staff created: the portal asks before anything else.</summary>
+/// <summary>For students who haven't agreed to the current version yet: those whose account staff created, and everyone after the wording changes. The portal asks before anything else.</summary>
 public record AcceptMyAgreementCommand(bool AcceptTerms, bool AcceptDataConsent) : ICommand<CandidateProfileResult>;
 
 public class AcceptMyAgreementValidator : AbstractValidator<AcceptMyAgreementCommand>

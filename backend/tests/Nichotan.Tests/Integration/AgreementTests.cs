@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Nichotan.Infrastructure.Persistence;
 
 namespace Nichotan.Tests.Integration;
 
@@ -52,5 +55,26 @@ public class AgreementTests(ApiFactory api)
         var agreed = await (await student.PostAsJsonAsync("/api/candidates/me/agreement", new { acceptTerms = true, acceptDataConsent = true })).Read<JsonElement>();
 
         agreed.GetProperty("agreedAtUtc").ValueKind.Should().Be(JsonValueKind.String);
+        agreed.GetProperty("agreementIsCurrent").GetBoolean().Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_student_who_agreed_to_an_earlier_version_must_agree_again()
+    {
+        var (client, _, email, _) = await Flows.RegisterCandidateAsync(api);
+        (await (await client.GetAsync("/api/candidates/me")).Read<JsonElement>()).GetProperty("agreementIsCurrent").GetBoolean().Should().BeTrue();
+
+        using (var scope = api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.CandidateProfiles.Where(p => p.Email == email).ExecuteUpdateAsync(s => s.SetProperty(p => p.AgreedVersion, "2026-12-11"));
+        }
+
+        var before = await (await client.GetAsync("/api/candidates/me")).Read<JsonElement>();
+        before.GetProperty("agreedAtUtc").ValueKind.Should().Be(JsonValueKind.String);
+        before.GetProperty("agreementIsCurrent").GetBoolean().Should().BeFalse();
+
+        var after = await (await client.PostAsJsonAsync("/api/candidates/me/agreement", new { acceptTerms = true, acceptDataConsent = true })).Read<JsonElement>();
+        after.GetProperty("agreementIsCurrent").GetBoolean().Should().BeTrue();
     }
 }

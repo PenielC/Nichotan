@@ -25,11 +25,15 @@ export default function PrivacyPolicy() {
       <PageHero title="Privacy Policy" />
       <Section>
         <article className="mx-auto max-w-3xl leading-relaxed text-muted [&_p]:mt-3 [&_strong]:text-ink">
-          <p>Last updated: 10 December 2026</p>
+          <p>Last updated: 15 December 2026</p>
           <p>
-            Nicho Tan Consulting (&quot;Nicho Tan&quot;, &quot;we&quot;) helps students apply to study abroad. We are based at
+            Nicho Tan Consulting (&quot;Nicho Tan&quot;, &quot;we&quot;) guides students who are applying to study abroad. We are based at
             59 Vanpraagh, Milton Park, Harare, Zimbabwe. This policy explains what happens to your personal information when
             you use <strong>www.nichotan.com</strong>.
+          </p>
+          <p>
+            If you become one of our students, our student app has its own Privacy Policy. It explains how we use the
+            information you give us to guide your applications, and what our partner institutions tell us about them.
           </p>
 
           <H>What we collect</H>

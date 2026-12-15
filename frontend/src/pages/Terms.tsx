@@ -23,7 +23,7 @@ export default function Terms() {
         ← Back to home
       </Link>
       <h1 className="mt-6 text-3xl font-bold text-foreground">Terms and Conditions: Nicho Tan student app</h1>
-      <p>Last updated: 11 December 2026</p>
+      <p>Last updated: 15 December 2026</p>
       <p>
         These terms are an agreement between you and Nicho Tan Consulting (“Nicho Tan”, “we”), 59 Vanpraagh, Milton Park,
         Harare, Zimbabwe. They apply when you use this app. By creating an account or using one we set up for you, you
@@ -32,8 +32,14 @@ export default function Terms() {
 
       <H>What we do</H>
       <p>
-        We help you apply to study abroad, apply for a visa or study permit, and prepare to travel. The app lets you fill
-        in and sign your application form, upload documents, and follow your progress.
+        We are counsellors. We guide you as you apply to study abroad, apply for a visa or study permit, and prepare to
+        travel, and help you put your applications together. The app lets you fill in and sign your application form,
+        upload documents, and follow your progress.
+      </p>
+      <p>
+        <strong>You submit your own applications.</strong> You create your own account with each school, college or
+        university and apply yourself, and you submit your own visa application and book your own biometrics
+        appointment. We do not submit them for you.
       </p>
       <p>
         We are a consultancy. We are not a school, college or university, and we are not a government or immigration
@@ -79,11 +85,12 @@ export default function Terms() {
         </li>
       </List>
 
-      <H>Permission to act for you</H>
+      <H>Our partner institutions</H>
       <p>
-        You allow us to send your application, information and documents to the institutions you choose and to
-        immigration authorities and visa centres where your case needs it, and to receive replies about your case. You
-        stay responsible for what your applications say.
+        We recruit students for partner institutions in Canada, Germany, Malaysia, the United Kingdom and the United
+        States. When you apply to one of them, you may name Nicho Tan as your agent or adviser on your application. If you
+        do, you allow the institution to tell us the status and outcome of your application and allow us to discuss it with them. You stay
+        responsible for what your applications say.
       </p>
 
       <H>Fees and payments</H>
@@ -114,7 +121,7 @@ export default function Terms() {
       <H>Documents you upload</H>
       <p>
         Only upload documents that are yours or that you have permission to share. You still own them. You allow us to
-        store, copy and send them as needed to handle your case. We may ask you to send a clearer or newer copy. Keep your
+        store and copy them as needed to guide you. We may ask you to send a clearer or newer copy. Keep your
         own originals: the app is not a place to keep your only copy.
       </p>
 

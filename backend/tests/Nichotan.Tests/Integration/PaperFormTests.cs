@@ -44,7 +44,7 @@ public class PaperFormTests(ApiFactory api)
     }
 
     private static object Paper(Guid scan, object? data = null, string signedOn = "2026-12-01", bool confirmed = true, bool consented = true) =>
-        new { data = data ?? Data(), signerName = "Tanaka Moyo", signedOn, scanDocumentId = scan, signatureConfirmed = confirmed, consentConfirmed = consented, declarationVersion = "2" };
+        new { data = data ?? Data(), signerName = "Tanaka Moyo", signedOn, scanDocumentId = scan, signatureConfirmed = confirmed, consentConfirmed = consented, declarationVersion = "3" };
 
     private static async Task<Guid> CandidateIdAsync(HttpClient candidate) => (await (await candidate.GetAsync("/api/candidates/me")).Read<JsonElement>()).GetProperty("id").GetGuid();
 

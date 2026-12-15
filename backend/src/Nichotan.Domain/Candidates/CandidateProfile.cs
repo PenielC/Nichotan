@@ -33,6 +33,9 @@ public class CandidateProfile : Entity
 
     public string? AgreedVersion { get; private set; }
 
+    /// <summary>False until they agree to the current Terms and Privacy Policy, including after the wording changes.</summary>
+    public bool HasAgreedToCurrentTerms => AgreedAtUtc is not null && AgreedVersion == Agreement.CurrentVersion;
+
     public void Agree(DateTime nowUtc)
     {
         AgreedAtUtc = nowUtc;

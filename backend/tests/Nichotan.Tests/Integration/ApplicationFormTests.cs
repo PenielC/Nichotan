@@ -32,7 +32,7 @@ public class ApplicationFormTests(ApiFactory api)
         },
     };
 
-    private static object Sign(string? image = null) => new { signerName = "Tanaka Moyo", signatureImage = image ?? Signature, acceptDeclaration = true, acceptDataConsent = true, declarationVersion = "2" };
+    private static object Sign(string? image = null) => new { signerName = "Tanaka Moyo", signatureImage = image ?? Signature, acceptDeclaration = true, acceptDataConsent = true, declarationVersion = "3" };
 
     [Fact]
     public async Task A_new_candidates_form_starts_as_an_unsaved_draft_prefilled_from_their_account()
@@ -70,7 +70,7 @@ public class ApplicationFormTests(ApiFactory api)
         await client.PutAsJsonAsync("/api/application-form", Data());
 
         var refused = await client.PostAsJsonAsync("/api/application-form/submit",
-            new { signerName = "Tanaka Moyo", signatureImage = Signature, acceptDeclaration = true, acceptDataConsent = false, declarationVersion = "2" });
+            new { signerName = "Tanaka Moyo", signatureImage = Signature, acceptDeclaration = true, acceptDataConsent = false, declarationVersion = "3" });
 
         refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await refused.Content.ReadAsStringAsync()).Should().Contain("consent");

@@ -25,7 +25,7 @@ export default function TermsAndConditions() {
       <PageHero title="Terms and Conditions" />
       <Section>
         <article className="mx-auto max-w-3xl leading-relaxed text-muted [&_p]:mt-3 [&_strong]:text-ink">
-          <p>Last updated: 11 December 2026</p>
+          <p>Last updated: 15 December 2026</p>
           <p>
             These terms apply when you use <strong>www.nichotan.com</strong>, run by Nicho Tan Consulting (“Nicho Tan”,
             “we”), 59 Vanpraagh, Milton Park, Harare, Zimbabwe. By using the website you agree to them. If you don’t agree,
@@ -37,6 +37,13 @@ export default function TermsAndConditions() {
             The website tells you about studying abroad and the help we offer, lets you send us a message, and lets you
             register for events. Using it, or sending us an enquiry, does not make you our client and does not commit you or
             us to anything.
+          </p>
+
+          <H>Our role</H>
+          <p>
+            We are counsellors. We guide students and help them prepare their applications, but students submit their own
+            applications to institutions and their own visa applications. We recruit students for our partner institutions,
+            and a student may name us as their agent or adviser on an application to one of them.
           </p>
 
           <H>Information on the website</H>

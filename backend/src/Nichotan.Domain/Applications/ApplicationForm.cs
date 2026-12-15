@@ -144,16 +144,24 @@ public static class FormJson
 /// <summary>The declaration candidates sign. Changing the wording means a new version number, so old signatures keep the text they agreed to.</summary>
 public static class Declaration
 {
-    /// <summary>Version 2 added the consent to collect and use personal information.</summary>
-    public const string CurrentVersion = "2";
+    /// <summary>
+    /// Version 2 added the consent to collect and use personal information.
+    /// Version 3 (15 December 2026) says Nicho Tan guides the student, who submits their own applications,
+    /// and covers partner institutions telling Nicho Tan the status and outcome when the student names it as agent or adviser.
+    /// Forms signed earlier keep the text they were signed with.
+    /// When this or the consent changes, regenerate the printed form and consent page with docs/forms/make_paper_form.py.
+    /// </summary>
+    public const string CurrentVersion = "3";
 
     public const string Text = "By signing this Application, I understand and I certify that all statements on this application are true and complete.";
 
     /// <summary>Agreed to with its own tick box, separately from the declaration. Keep the wording in step with the printed form and the privacy policy.</summary>
     public const string ConsentText =
-        "I consent to Nicho Tan Consulting collecting, storing and using the personal information and documents I provide, including my next of kin's details, to process my admission and visa applications. " +
-        "I consent to them being shared, including outside Zimbabwe, with the institutions I apply to, immigration and visa authorities and visa centres, and the service providers that run Nicho Tan's systems. " +
-        "I understand that I can ask to see, correct or delete my information, or withdraw this consent, by emailing enquiries@nichotan.com, and that withdrawing it may stop my application. " +
+        "I consent to Nicho Tan Consulting collecting, storing and using the personal information and documents I provide, including my next of kin's details, to guide me with my admission and visa applications. " +
+        "I understand that I submit my own applications and my own visa application, and that Nicho Tan does not submit them for me. " +
+        "If I name Nicho Tan as my agent or adviser on an application to one of its partner institutions, I consent to that institution telling Nicho Tan the status and outcome of my application and discussing it with Nicho Tan. " +
+        "I consent to my information being stored, including outside Zimbabwe, by the service providers that run Nicho Tan's systems. " +
+        "I understand that I can ask to see, correct or delete my information, or withdraw this consent, by emailing enquiries@nichotan.com, and that withdrawing it may stop Nicho Tan guiding me. " +
         "If I am under 18, my parent or guardian has also agreed. The full Privacy Policy is at https://app.nichotan.com/privacy.";
 
     /// <summary>Everything a signature covers: this is what is stored with it, hashed and printed.</summary>

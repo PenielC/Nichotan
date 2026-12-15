@@ -87,7 +87,7 @@ public class PhoneTests(ApiFactory api)
             academic = new { highSchools = new[] { new { name = "H", provinceCountry = "Harare", started = "2016-01", completed = "2021-11", grade = "TwelveOrEquivalent" } }, postSecondary = Array.Empty<object>() },
         };
         var signature = "data:image/png;base64," + Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, .. new byte[300]]);
-        Task<HttpResponseMessage> Submit() => student.PostAsJsonAsync("/api/application-form/submit", new { signerName = "T C", signatureImage = signature, acceptDeclaration = true, acceptDataConsent = true, declarationVersion = "2" });
+        Task<HttpResponseMessage> Submit() => student.PostAsJsonAsync("/api/application-form/submit", new { signerName = "T C", signatureImage = signature, acceptDeclaration = true, acceptDataConsent = true, declarationVersion = "3" });
 
         // A draft saves whatever has been typed so far.
         (await student.PutAsJsonAsync("/api/application-form", Form("0771234567"))).StatusCode.Should().Be(HttpStatusCode.OK);

@@ -44,9 +44,11 @@ export interface CandidateProfile {
   createdAtUtc: string
   /** When they accepted the terms and gave consent. Null if they never have. */
   agreedAtUtc: string | null
+  /** False until they agree to the current Terms and Privacy Policy, including after the wording changes. */
+  agreementIsCurrent: boolean
 }
 
-export type CandidateSummary = Omit<CandidateProfile, 'userId' | 'agreedAtUtc'>
+export type CandidateSummary = Omit<CandidateProfile, 'userId' | 'agreedAtUtc' | 'agreementIsCurrent'>
 
 export interface Paged<T> {
   items: T[]

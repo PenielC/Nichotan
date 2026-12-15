@@ -23,7 +23,7 @@ export default function PortalLayout() {
   const { signOut } = useAuth()
   const navigate = useNavigate()
   const profile = useQuery({ queryKey: ['candidates', 'me'], queryFn: () => get<CandidateProfile>('/api/candidates/me') })
-  const mustAgree = profile.data?.agreedAtUtc === null
+  const mustAgree = profile.data !== undefined && !profile.data.agreementIsCurrent
   const out = async () => {
     await signOut()
     navigate('/login?notice=signed-out', { replace: true })
@@ -56,7 +56,7 @@ export default function PortalLayout() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-        {mustAgree ? <AgreementGate /> : <Outlet />}
+        {mustAgree ? <AgreementGate updated={profile.data?.agreedAtUtc != null} /> : <Outlet />}
       </main>
       <nav aria-label="Portal" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t bg-card sm:hidden">
         {nav.filter((n) => n.phone !== false).map(({ to, label, icon: Icon }) => (

@@ -22,7 +22,7 @@ public class AdmissionsTests(ApiFactory api)
     private static async Task SubmitFormAsync(HttpClient candidate)
     {
         (await candidate.PutAsJsonAsync("/api/application-form", FormData())).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await candidate.PostAsJsonAsync("/api/application-form/submit", new { signerName = "Tanaka Moyo", signatureImage = Signature, acceptDeclaration = true, acceptDataConsent = true, declarationVersion = "2" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await candidate.PostAsJsonAsync("/api/application-form/submit", new { signerName = "Tanaka Moyo", signatureImage = Signature, acceptDeclaration = true, acceptDataConsent = true, declarationVersion = "3" })).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     private async Task<(HttpClient Counsellor, HttpClient Admin, Guid ProgrammeId, Guid OtherProgrammeId)> SetUpAsync()

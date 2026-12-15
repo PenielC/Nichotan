@@ -334,9 +334,19 @@ function Entry({ candidateId, form }: { candidateId: string; form: ApplicationFo
                 <div className="flex items-start gap-3">
                   <Checkbox id="confirm-consent" checked={consented} onCheckedChange={(v) => setConsented(v === true)} className="mt-0.5" />
                   <Label htmlFor="confirm-consent" className="leading-snug font-normal">
-                    The scan also shows the student ticked and signed the consent to collect and use their information. If their paper form doesn’t have it, have them sign the new consent page, or save a draft for them to sign online.
+                    The scan also shows the student ticked and signed the version {form.declarationVersion} consent to collect and use their information (page 3 of the form; the version is printed at the foot of the page). If their paper form doesn’t have it, have them sign the consent page, or save a draft for them to sign online.
                   </Label>
                 </div>
+                <p className="text-sm text-muted-foreground">
+                  Print:{' '}
+                  <a className="underline" href="/forms/nichotan-application-form.pdf" target="_blank" rel="noreferrer">
+                    the application form
+                  </a>{' '}
+                  ·{' '}
+                  <a className="underline" href="/forms/nichotan-consent-page.pdf" target="_blank" rel="noreferrer">
+                    the consent page on its own
+                  </a>
+                </p>
               </section>
             ) : (
               <FormFields step={step} data={data} errors={errors} edit={edit} compare={compare} notes={notes} />

@@ -23,10 +23,10 @@ export default function Privacy() {
         ← Back to home
       </Link>
       <h1 className="mt-6 text-3xl font-bold text-foreground">Privacy Policy: Nicho Tan student app</h1>
-      <p>Last updated: 14 December 2026</p>
+      <p>Last updated: 15 December 2026</p>
       <p>
-        Nicho Tan Consulting (“Nicho Tan”, “we”), 59 Vanpraagh, Milton Park, Harare, Zimbabwe, uses this app to help
-        students apply to study abroad, get a visa and prepare to travel. We are responsible for the personal information
+        Nicho Tan Consulting (“Nicho Tan”, “we”), 59 Vanpraagh, Milton Park, Harare, Zimbabwe, uses this app to guide
+        students who are applying to study abroad, applying for a visa and preparing to travel. We are responsible for the personal information
         held in it.
       </p>
 
@@ -75,8 +75,8 @@ export default function Privacy() {
 
       <H>How we use it</H>
       <List>
-        <li>To prepare and manage your applications to schools, colleges and universities.</li>
-        <li>To help with your visa application and your preparation to travel.</li>
+        <li>To guide you as you prepare your applications to schools, colleges and universities.</li>
+        <li>To guide you through your visa application and your preparation to travel.</li>
         <li>To email you about your account and your case, and to remind you of steps that are due.</li>
         <li>To keep the app secure, and to report on our own work.</li>
         <li>To meet legal obligations.</li>
@@ -88,14 +88,17 @@ export default function Privacy() {
       </p>
 
       <H>Who we share it with</H>
+      <p>
+        We do not submit applications for you. You create your own account with each school, college or university and
+        apply yourself, and you submit your own visa application and book your own biometrics appointment.
+      </p>
+      <p>
+        We recruit students for our partner institutions. If you name Nicho Tan as your agent or adviser on an
+        application, the institution may tell us the status and outcome of your application and we may discuss it with them, sharing only
+        what that needs.
+      </p>
+      <p>We share your information with:</p>
       <List>
-        <li>
-          <strong>Schools, colleges and universities</strong> you are applying to.
-        </li>
-        <li>
-          <strong>Immigration and visa authorities, and visa application or biometrics centres,</strong> for your visa
-          application.
-        </li>
         <li>
           <strong>Microsoft Azure,</strong> which hosts the app, stores your documents and sends email. Where we use it to
           read a scanned paper form, the scan is processed by Microsoft’s document reading service and our staff check the
@@ -124,10 +127,10 @@ export default function Privacy() {
 
       <H>Transfers to other countries</H>
       <p>
-        Studying abroad means sending your information abroad: to the institutions and authorities in the country you
-        choose. Our partner institutions are in Canada, Germany, Malaysia, the United Kingdom and the United States. We
-        send each institution only what your application to it needs. The app itself is hosted on Microsoft Azure outside
-        Zimbabwe, because Azure has no data centre in Zimbabwe. We record the legal basis and safeguards for these
+        The app is hosted on Microsoft Azure outside Zimbabwe, because Azure has no data centre in Zimbabwe, so your
+        information is stored abroad. Our partner institutions are in Canada, Germany, Malaysia, the United Kingdom and the
+        United States; if you name us as your agent or adviser, we share only what is needed. You send
+        your applications and visa application abroad yourself. We record the legal basis and safeguards for our
         transfers and obtain any authorisation that Zimbabwean law requires.
       </p>
 

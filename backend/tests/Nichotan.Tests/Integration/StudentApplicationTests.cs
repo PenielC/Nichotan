@@ -23,7 +23,7 @@ public class StudentApplicationTests(ApiFactory api)
     private static async Task SignFormAsync(HttpClient candidate, string level = "Bachelors")
     {
         (await candidate.PutAsJsonAsync("/api/application-form", FormData(level))).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await candidate.PostAsJsonAsync("/api/application-form/submit", new { signerName = "Sam Student", signatureImage = Signature, acceptDeclaration = true, acceptDataConsent = true, declarationVersion = "2" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await candidate.PostAsJsonAsync("/api/application-form/submit", new { signerName = "Sam Student", signatureImage = Signature, acceptDeclaration = true, acceptDataConsent = true, declarationVersion = "3" })).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     private static async Task UploadAsync(HttpClient candidate, HttpClient staff, string typeName)
